@@ -1,8 +1,11 @@
 import { useState } from "react";
+import BarrasPorItem from "../components/dashboard/BarrasPorItem";
 import CartaoIndicador from "../components/dashboard/CartaoIndicador";
+import DistribuicaoFaixas from "../components/dashboard/DistribuicaoFaixas";
 import FiltrosDashboard from "../components/dashboard/FiltrosDashboard";
 import Button from "../components/ui/Button";
-import { formatarIndice, rotuloDaClassificacao, tomDaClassificacao } from "../config/indiceConfig";
+import { rotuloDaDimensao } from "../config/dashboardConfig";
+import { corDoTrecho, formatarIndice, rotuloDaClassificacao, tomDaClassificacao } from "../config/indiceConfig";
 import { useCategorias } from "../hooks/useCategorias";
 import { useIndicadores } from "../hooks/useIndicadores";
 import { useRegioes } from "../hooks/useRegioes";
@@ -42,22 +45,68 @@ export default function Dashboard() {
       {carregando && !indicadores && <p className="text-sm text-texto-mute">Carregando indicadores...</p>}
 
       {indicadores && (
-        <section aria-label="Resumo" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <CartaoIndicador
-            titulo="Índice médio"
-            valor={formatarIndice(indicadores.indiceMedio)}
-            tom={tomDaClassificacao(indicadores.classificacaoMedia)}
-            rotuloTom={rotuloDaClassificacao(indicadores.classificacaoMedia)}
-            detalhe="média dos trechos avaliados"
-          />
-          <CartaoIndicador
-            titulo="Trechos avaliados"
-            valor={`${indicadores.trechosAvaliados} de ${indicadores.totalTrechos}`}
-          />
-          <CartaoIndicador titulo="Avaliações" valor={String(indicadores.totalAvaliacoes)} />
-          <CartaoIndicador titulo="Problemas reportados" valor={String(indicadores.totalOcorrencias)} />
-        </section>
-      )}
-    </div>
+        <>
+          <section aria-label="Resumo" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <CartaoIndicador
+              titulo="Índice médio"
+              valor={formatarIndice(indicadores.indiceMedio)}
+              tom={tomDaClassificacao(indicadores.classificacaoMedia)}
+              rotuloTom={rotuloDaClassificacao(indicadores.classificacaoMedia)}
+              detalhe="média dos trechos avaliados"
+            />
+            <CartaoIndicador
+              titulo="Trechos avaliados"
+              valor={`${indicadores.trechosAvaliados} de ${indicadores.totalTrechos}`}
+            />
+            <CartaoIndicador titulo="Avaliações" valor={String(indicadores.totalAvaliacoes)} />
+            <CartaoIndicador titulo="Problemas reportados" valor={String(indicadores.totalOcorrencias)} />
+          </section>
+
+          <section aria-label="Distribuição e médias" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <DistribuicaoFaixas distribuicao={indicadores.distribuicao} />
+            <BarrasPorItem
+              titulo="Média por dimensão"
+              maximo={10}
+              vazio="Ainda não há avaliações neste filtro."
+              itens={indicadores.mediasPorDimensao
+                .filter((m) => m.media !== undefined && m.media !== null)
+                .map((m) => ({
+                  id: m.dimensao,
+                  rotulo: rotuloDaDimensao(m.dimensao),
+                  valor: Number(m.media),
+                  texto: formatarIndice(m.media),
+                  cor: corDoTrecho(m.classificacao),
+                }))}
+            />
+            <BarrasPorItem
+              titulo="Regiões, da pior para a melhor"
+              maximo={10}
+              vazio="Nenhuma região com trechos neste filtro."
+              itens={indicadores.regioes.map((r) => ({
+                id: r.regiaoId,
+                rotulo: r.nome,
+                valor: r.indiceMedio === undefined || r.indiceMedio === null ? 0 : Number(r.indiceMedio),
+                texto:
+                  r.indiceMedio === undefined || r.indiceMedio === null
+                    ? `sem avaliações (${r.totalTrechos} trechos)`
+                    : `${formatarIndice(r.indiceMedio)} · ${r.trechosAvaliados} de ${r.totalTrechos} avaliados`,
+                cor: corDoTrecho(r.classificacao),
+              }))}
+            />
+            <BarrasPorItem
+              titulo="Problemas reportados por categoria"
+              maximo={Math.max(1, ...indicadores.ocorrenciasPorCategoria.map((c) => c.total))}
+              vazio="Nenhum problema reportado neste filtro."
+              itens={indicadores.ocorrenciasPorCategoria.map((c) => ({
+                id: c.categoriaId,
+                rotulo: c.nome,
+                valor: c.total,
+                texto: String(c.total),
+                cor: corDoTrecho(null),
+              }))}
+            />
+          </section>
+        </>
+      )}    </div>
   );
 }
