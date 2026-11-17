@@ -12,6 +12,10 @@ vi.mock("../hooks/useRegioes", () => ({ useRegioes: vi.fn() }));
 vi.mock("../hooks/useCategorias", () => ({ useCategorias: vi.fn() }));
 vi.mock("../hooks/useTrechosCriticos", () => ({ useTrechosCriticos: vi.fn() }));
 vi.mock("../hooks/useHistoricoTrecho", () => ({ useHistoricoTrecho: vi.fn() }));
+// A lista de ocorrências tem teste próprio; aqui só registramos os filtros que a página repassa.
+vi.mock("../components/dashboard/OcorrenciasDoDashboard", () => ({
+  default: ({ regiaoId, categoriaId }) => <div data-testid="ocorrencias">{`${regiaoId}|${categoriaId}`}</div>,
+}));
 
 afterEach(() => {
   cleanup();
@@ -222,5 +226,20 @@ describe("Dashboard", () => {
     expect(screen.queryByRole("heading", { name: "Histórico: Rua da Aurora" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Histórico do trecho" })).toBeTruthy();
     expect(screen.getByText("Carregando...")).toBeTruthy();
+  });
+
+  it("passa a região e a categoria do filtro para a seção de ocorrências", () => {
+    preparar();
+    useRegioes.mockReturnValue({ regioes: [{ id: "r1", nome: "Centro" }], carregando: false, erro: null });
+    useCategorias.mockReturnValue({ categorias: [{ id: "c1", nome: "Buraco na calçada" }], carregando: false, erro: null });
+
+    render(<Dashboard />);
+    expect(screen.getByTestId("ocorrencias").textContent).toBe("|");
+
+    fireEvent.change(screen.getByLabelText("Região"), { target: { value: "r1" } });
+    expect(screen.getByTestId("ocorrencias").textContent).toBe("r1|");
+
+    fireEvent.change(screen.getByLabelText("Categoria de ocorrência"), { target: { value: "c1" } });
+    expect(screen.getByTestId("ocorrencias").textContent).toBe("r1|c1");
   });
 });

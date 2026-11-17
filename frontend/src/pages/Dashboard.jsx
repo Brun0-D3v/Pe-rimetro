@@ -4,6 +4,7 @@ import CartaoIndicador from "../components/dashboard/CartaoIndicador";
 import DistribuicaoFaixas from "../components/dashboard/DistribuicaoFaixas";
 import FiltrosDashboard from "../components/dashboard/FiltrosDashboard";
 import GraficoHistorico from "../components/dashboard/GraficoHistorico";
+import OcorrenciasDoDashboard from "../components/dashboard/OcorrenciasDoDashboard";
 import TrechosCriticos from "../components/dashboard/TrechosCriticos";
 import Button from "../components/ui/Button";
 import { rotuloDaDimensao } from "../config/dashboardConfig";
@@ -138,6 +139,10 @@ export default function Dashboard() {
             aoFechar={() => setTrechoEscolhido(null)}
           />
         )}
+      </section>
+
+      <section aria-label="Ocorrências">
+        <OcorrenciasDoDashboard regiaoId={filtros.regiaoId} categoriaId={filtros.categoriaId} />
       </section>
     </div>
   );
