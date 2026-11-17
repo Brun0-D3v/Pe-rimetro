@@ -140,4 +140,77 @@ describe("useOcorrenciasDoDashboard", () => {
       expect.objectContaining({ regiaoId: "r1", pagina: 0 })
     );
   });
+
+  it("descarta a página extra de um filtro anterior que chega atrasada", async () => {
+    let resolverPagina1;
+    buscarOcorrenciasDoDashboard
+      .mockResolvedValueOnce(pagina(["a", "b"], 5))
+      .mockImplementationOnce(() => new Promise((resolve) => (resolverPagina1 = resolve)))
+      .mockResolvedValueOnce(pagina(["nova"], 1));
+
+    const { result, rerender } = renderHook((filtros) => useOcorrenciasDoDashboard(filtros), {
+      initialProps: { regiaoId: "", categoriaId: "" },
+    });
+    await waitFor(() => expect(result.current.itens).toHaveLength(2));
+    act(() => {
+      result.current.carregarMais();
+    });
+
+    rerender({ regiaoId: "r1", categoriaId: "" });
+    await waitFor(() => expect(result.current.itens.map((o) => o.id)).toEqual(["nova"]));
+
+    await act(async () => {
+      resolverPagina1(pagina(["velha3", "velha4"], 5));
+    });
+
+    expect(result.current.itens.map((o) => o.id)).toEqual(["nova"]);
+    expect(result.current.total).toBe(1);
+    expect(result.current.temMais).toBe(false);
+    expect(result.current.carregando).toBe(false);
+  });
+
+  it("dois cliques seguidos em carregar mais pedem a página só uma vez, sem duplicar itens", async () => {
+    buscarOcorrenciasDoDashboard
+      .mockResolvedValueOnce(pagina(["a", "b"], 5))
+      .mockResolvedValueOnce(pagina(["c", "d"], 5))
+      .mockResolvedValueOnce(pagina(["e"], 5));
+
+    const { result } = renderHook(() => useOcorrenciasDoDashboard({ regiaoId: "", categoriaId: "" }));
+    await waitFor(() => expect(result.current.itens).toHaveLength(2));
+
+    await act(async () => {
+      result.current.carregarMais();
+      result.current.carregarMais();
+    });
+    await waitFor(() => expect(result.current.itens).toHaveLength(4));
+
+    expect(result.current.itens.map((o) => o.id)).toEqual(["a", "b", "c", "d"]);
+    expect(buscarOcorrenciasDoDashboard.mock.calls.map(([args]) => args.pagina)).toEqual([0, 1]);
+
+    await act(async () => {
+      result.current.carregarMais();
+    });
+    await waitFor(() => expect(result.current.itens).toHaveLength(5));
+    expect(buscarOcorrenciasDoDashboard.mock.calls.map(([args]) => args.pagina)).toEqual([0, 1, 2]);
+  });
+
+  it("carregar mais logo após trocar o filtro é ignorado e a primeira página do filtro novo termina", async () => {
+    buscarOcorrenciasDoDashboard
+      .mockResolvedValueOnce(pagina(["a", "b"], 5))
+      .mockResolvedValueOnce(pagina(["nova"], 1));
+
+    const { result, rerender } = renderHook((filtros) => useOcorrenciasDoDashboard(filtros), {
+      initialProps: { regiaoId: "", categoriaId: "" },
+    });
+    await waitFor(() => expect(result.current.itens).toHaveLength(2));
+
+    rerender({ regiaoId: "r1", categoriaId: "" });
+    act(() => {
+      result.current.carregarMais();
+    });
+
+    await waitFor(() => expect(result.current.itens.map((o) => o.id)).toEqual(["nova"]));
+    expect(result.current.carregando).toBe(false);
+    expect(buscarOcorrenciasDoDashboard.mock.calls.map(([args]) => args.pagina)).toEqual([0, 0]);
+  });
 });

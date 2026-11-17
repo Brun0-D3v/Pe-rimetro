@@ -12,9 +12,12 @@ export function useOcorrenciasDoDashboard({ regiaoId, categoriaId }) {
   const [tentativa, setTentativa] = useState(0);
   // Cada busca ganha um número; só a mais recente pode mexer no estado (filtro trocado no meio do voo).
   const geracao = useRef(0);
+  // Há uma página pedida e ainda sem resposta; vale também para dois cliques no mesmo instante.
+  const emVoo = useRef(false);
 
   useEffect(() => {
     const minha = ++geracao.current;
+    emVoo.current = false;
     buscarOcorrenciasDoDashboard({ regiaoId, categoriaId, pagina: 0, tamanho: TAMANHO_PAGINA })
       .then((resposta) => {
         if (minha !== geracao.current) return;
@@ -28,11 +31,15 @@ export function useOcorrenciasDoDashboard({ regiaoId, categoriaId }) {
   const atual = lista.chave === chave && lista.tentativa === tentativa;
 
   function carregarPagina(pagina) {
+    // Ignora o pedido se o filtro novo ainda não carregou a primeira página ou se já há uma página a caminho.
+    if (!atual || emVoo.current) return;
+    emVoo.current = true;
     const minha = ++geracao.current;
     setLista((l) => ({ ...l, erro: false, ocupado: true }));
     buscarOcorrenciasDoDashboard({ regiaoId, categoriaId, pagina, tamanho: TAMANHO_PAGINA })
       .then((resposta) => {
         if (minha !== geracao.current) return;
+        emVoo.current = false;
         setLista((l) => ({
           ...l,
           itens: [...l.itens, ...resposta.itens],
@@ -42,7 +49,9 @@ export function useOcorrenciasDoDashboard({ regiaoId, categoriaId }) {
         }));
       })
       .catch(() => {
-        if (minha === geracao.current) setLista((l) => ({ ...l, erro: true, paginaFalha: pagina, ocupado: false }));
+        if (minha !== geracao.current) return;
+        emVoo.current = false;
+        setLista((l) => ({ ...l, erro: true, paginaFalha: pagina, ocupado: false }));
       });
   }
 
