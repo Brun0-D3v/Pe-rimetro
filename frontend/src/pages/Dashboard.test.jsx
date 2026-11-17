@@ -1,13 +1,17 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useCategorias } from "../hooks/useCategorias";
+import { useHistoricoTrecho } from "../hooks/useHistoricoTrecho";
 import { useIndicadores } from "../hooks/useIndicadores";
 import { useRegioes } from "../hooks/useRegioes";
+import { useTrechosCriticos } from "../hooks/useTrechosCriticos";
 import Dashboard from "./Dashboard";
 
 vi.mock("../hooks/useIndicadores", () => ({ useIndicadores: vi.fn() }));
 vi.mock("../hooks/useRegioes", () => ({ useRegioes: vi.fn() }));
 vi.mock("../hooks/useCategorias", () => ({ useCategorias: vi.fn() }));
+vi.mock("../hooks/useTrechosCriticos", () => ({ useTrechosCriticos: vi.fn() }));
+vi.mock("../hooks/useHistoricoTrecho", () => ({ useHistoricoTrecho: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -37,7 +41,18 @@ const indicadores = {
   ],
 };
 
+const criticos = [
+  { trechoId: "t1", nome: "Rua da Aurora", regiaoNome: "Centro", valor: 2, classificacao: "RUIM", totalAvaliacoes: 3 },
+  { trechoId: "t2", nome: "Rua Nova", regiaoNome: "Centro", valor: 8, classificacao: "BOM", totalAvaliacoes: 1 },
+];
+
+function historicoDe(nome) {
+  return { trechoNome: nome, pontos: [{ criadoEm: "2026-11-01T10:00:00Z", indice: 2, totalAvaliacoes: 1 }] };
+}
+
 function preparar(sobrescrever = {}) {
+  useTrechosCriticos.mockReturnValue({ dados: [], carregando: false, erro: false, tentarNovamente: vi.fn() });
+  useHistoricoTrecho.mockReturnValue({ dados: null, carregando: false, erro: false, tentarNovamente: vi.fn() });
   useRegioes.mockReturnValue({ regioes: [], carregando: false, erro: null });
   useCategorias.mockReturnValue({ categorias: [], carregando: false, erro: null });
   useIndicadores.mockReturnValue({
@@ -108,5 +123,104 @@ describe("Dashboard", () => {
     fireEvent.change(screen.getByLabelText("Região"), { target: { value: "r1" } });
 
     expect(useIndicadores).toHaveBeenLastCalledWith("r1");
+  });
+
+  it("passa a região e a dimensão do filtro para os trechos críticos", () => {
+    preparar();
+    useRegioes.mockReturnValue({ regioes: [{ id: "r1", nome: "Centro" }], carregando: false, erro: null });
+
+    render(<Dashboard />);
+    expect(useTrechosCriticos).toHaveBeenLastCalledWith({ regiaoId: "", dimensao: "" });
+
+    fireEvent.change(screen.getByLabelText("Região"), { target: { value: "r1" } });
+    expect(useTrechosCriticos).toHaveBeenLastCalledWith({ regiaoId: "r1", dimensao: "" });
+
+    fireEvent.change(screen.getByLabelText("Dimensão do índice"), { target: { value: "ILUMINACAO" } });
+    expect(useTrechosCriticos).toHaveBeenLastCalledWith({ regiaoId: "r1", dimensao: "ILUMINACAO" });
+    expect(screen.getByRole("heading", { name: "Trechos mais críticos em Iluminação" })).toBeTruthy();
+  });
+
+  it("escolher um trecho pede o histórico dele e fechar volta a não pedir nenhum", () => {
+    preparar();
+    useTrechosCriticos.mockReturnValue({ dados: criticos, carregando: false, erro: false, tentarNovamente: vi.fn() });
+    useHistoricoTrecho.mockImplementation((id) => ({
+      dados: id ? historicoDe("Rua da Aurora") : null,
+      carregando: false,
+      erro: false,
+      tentarNovamente: vi.fn(),
+    }));
+
+    render(<Dashboard />);
+    expect(useHistoricoTrecho).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByRole("heading", { name: "Histórico: Rua da Aurora" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver histórico de Rua da Aurora" }));
+
+    expect(useHistoricoTrecho).toHaveBeenLastCalledWith("t1");
+    expect(screen.getByRole("heading", { name: "Histórico: Rua da Aurora" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Fechar histórico" }));
+
+    expect(useHistoricoTrecho).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByRole("heading", { name: "Histórico: Rua da Aurora" })).toBeNull();
+  });
+
+  it("trocar a região limpa o trecho escolhido", () => {
+    preparar();
+    useRegioes.mockReturnValue({ regioes: [{ id: "r1", nome: "Centro" }], carregando: false, erro: null });
+    useTrechosCriticos.mockReturnValue({ dados: criticos, carregando: false, erro: false, tentarNovamente: vi.fn() });
+    useHistoricoTrecho.mockImplementation((id) => ({
+      dados: id ? historicoDe("Rua da Aurora") : null,
+      carregando: false,
+      erro: false,
+      tentarNovamente: vi.fn(),
+    }));
+
+    render(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver histórico de Rua da Aurora" }));
+    expect(useHistoricoTrecho).toHaveBeenLastCalledWith("t1");
+
+    fireEvent.change(screen.getByLabelText("Região"), { target: { value: "r1" } });
+
+    expect(useHistoricoTrecho).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByRole("heading", { name: "Histórico: Rua da Aurora" })).toBeNull();
+  });
+
+  it("trocar a dimensão mantém o trecho escolhido", () => {
+    preparar();
+    useTrechosCriticos.mockReturnValue({ dados: criticos, carregando: false, erro: false, tentarNovamente: vi.fn() });
+    useHistoricoTrecho.mockImplementation((id) => ({
+      dados: id ? historicoDe("Rua da Aurora") : null,
+      carregando: false,
+      erro: false,
+      tentarNovamente: vi.fn(),
+    }));
+
+    render(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver histórico de Rua da Aurora" }));
+    fireEvent.change(screen.getByLabelText("Dimensão do índice"), { target: { value: "CALCADA" } });
+
+    expect(useHistoricoTrecho).toHaveBeenLastCalledWith("t1");
+  });
+
+  it("enquanto carrega o histórico do novo trecho não mostra o do anterior", () => {
+    preparar();
+    useTrechosCriticos.mockReturnValue({ dados: criticos, carregando: false, erro: false, tentarNovamente: vi.fn() });
+    // imita useDadosRemotos: ao trocar de trecho, mantém os dados antigos com carregando: true
+    useHistoricoTrecho.mockImplementation((id) => {
+      if (id === "t1") return { dados: historicoDe("Rua da Aurora"), carregando: false, erro: false, tentarNovamente: vi.fn() };
+      if (id === "t2") return { dados: historicoDe("Rua da Aurora"), carregando: true, erro: false, tentarNovamente: vi.fn() };
+      return { dados: null, carregando: false, erro: false, tentarNovamente: vi.fn() };
+    });
+
+    render(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver histórico de Rua da Aurora" }));
+    expect(screen.getByRole("heading", { name: "Histórico: Rua da Aurora" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver histórico de Rua Nova" }));
+
+    expect(screen.queryByRole("heading", { name: "Histórico: Rua da Aurora" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Histórico do trecho" })).toBeTruthy();
+    expect(screen.getByText("Carregando...")).toBeTruthy();
   });
 });

@@ -3,22 +3,31 @@ import BarrasPorItem from "../components/dashboard/BarrasPorItem";
 import CartaoIndicador from "../components/dashboard/CartaoIndicador";
 import DistribuicaoFaixas from "../components/dashboard/DistribuicaoFaixas";
 import FiltrosDashboard from "../components/dashboard/FiltrosDashboard";
+import GraficoHistorico from "../components/dashboard/GraficoHistorico";
+import TrechosCriticos from "../components/dashboard/TrechosCriticos";
 import Button from "../components/ui/Button";
 import { rotuloDaDimensao } from "../config/dashboardConfig";
 import { corDoTrecho, formatarIndice, rotuloDaClassificacao, tomDaClassificacao } from "../config/indiceConfig";
 import { useCategorias } from "../hooks/useCategorias";
+import { useHistoricoTrecho } from "../hooks/useHistoricoTrecho";
 import { useIndicadores } from "../hooks/useIndicadores";
 import { useRegioes } from "../hooks/useRegioes";
+import { useTrechosCriticos } from "../hooks/useTrechosCriticos";
 
 const FILTROS_INICIAIS = { regiaoId: "", dimensao: "", categoriaId: "" };
 
 export default function Dashboard() {
   const [filtros, setFiltros] = useState(FILTROS_INICIAIS);
+  const [trechoEscolhido, setTrechoEscolhido] = useState(null);
   const { regioes } = useRegioes();
   const { categorias } = useCategorias();
   const { dados: indicadores, carregando, erro, tentarNovamente } = useIndicadores(filtros.regiaoId);
 
+  const criticos = useTrechosCriticos({ regiaoId: filtros.regiaoId, dimensao: filtros.dimensao });
+  const historico = useHistoricoTrecho(trechoEscolhido);
+
   function mudarFiltro(campo, valor) {
+    if (campo === "regiaoId") setTrechoEscolhido(null);
     setFiltros((atuais) => ({ ...atuais, [campo]: valor }));
   }
 
@@ -107,6 +116,29 @@ export default function Dashboard() {
             />
           </section>
         </>
-      )}    </div>
+      )}
+
+      <section aria-label="Trechos críticos" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <TrechosCriticos
+          trechos={criticos.dados}
+          dimensao={filtros.dimensao}
+          carregando={criticos.carregando}
+          erro={criticos.erro}
+          aoTentarNovamente={criticos.tentarNovamente}
+          aoEscolher={setTrechoEscolhido}
+          escolhidoId={trechoEscolhido}
+        />
+        {trechoEscolhido && (
+          <GraficoHistorico
+            // useDadosRemotos mantém os dados antigos ao recarregar: sem isto o gráfico mostraria o trecho anterior
+            historico={historico.carregando ? null : historico.dados}
+            carregando={historico.carregando}
+            erro={historico.erro}
+            aoTentarNovamente={historico.tentarNovamente}
+            aoFechar={() => setTrechoEscolhido(null)}
+          />
+        )}
+      </section>
+    </div>
   );
 }
