@@ -20,7 +20,7 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
   const { autenticado } = useAuth();
   const [avaliando, setAvaliando] = useState(false);
   const [reportando, setReportando] = useState(false);
-  const [confirmacao, setConfirmacao] = useState(false);
+  const [confirmacao, setConfirmacao] = useState(null);
   const [confirmacaoOcorrencia, setConfirmacaoOcorrencia] = useState(false);
 
   if (!trecho) return null;
@@ -28,10 +28,10 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
   const semAvaliacoes = trecho.totalAvaliacoes === 0;
   const inativo = trecho.status === "INATIVO";
 
-  function concluirAvaliacao(trechoAtualizado) {
+  function concluirAvaliacao(trechoAtualizado, { substituida = false } = {}) {
     aoAvaliado(trechoAtualizado);
     setAvaliando(false);
-    setConfirmacao(true);
+    setConfirmacao(substituida ? "Avaliação atualizada. Obrigado!" : "Avaliação enviada. Obrigado!");
   }
 
   function concluirOcorrencia(ocorrencia, { fotosPendentes = 0 } = {}) {
@@ -70,7 +70,7 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
 
       {confirmacao && (
         <p role="status" className="mt-3 text-sm text-texto">
-          Avaliação enviada. Obrigado!
+          {confirmacao}
         </p>
       )}
 
@@ -109,7 +109,7 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
             <Button
               disabled={inativo}
               onClick={() => {
-                setConfirmacao(false);
+                setConfirmacao(null);
                 setConfirmacaoOcorrencia(false);
                 setAvaliando(true);
               }}
@@ -120,7 +120,7 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
               variante="secundario"
               disabled={inativo}
               onClick={() => {
-                setConfirmacao(false);
+                setConfirmacao(null);
                 setConfirmacaoOcorrencia(false);
                 setAvaliando(false);
                 setReportando(true);

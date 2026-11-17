@@ -6,7 +6,19 @@ import PainelDetalheTrecho from "./PainelDetalheTrecho";
 
 vi.mock("../../hooks/useAuth", () => ({ useAuth: vi.fn() }));
 vi.mock("../ocorrencia/ListaOcorrenciasTrecho", () => ({ default: () => null }));
-vi.mock("./FormularioAvaliacao", () => ({ default: () => <p>formulário de avaliação</p> }));
+vi.mock("../../services/avaliacaoService", () => ({
+  buscarMinhaAvaliacao: vi.fn().mockResolvedValue(null),
+  enviarAvaliacao: vi.fn(),
+}));
+vi.mock("./FormularioAvaliacao", () => ({
+  default: ({ aoConcluir }) => (
+    <div>
+      <p>formulário de avaliação</p>
+      <button onClick={() => aoConcluir({ id: "t1" }, { substituida: false })}>concluir avaliação nova</button>
+      <button onClick={() => aoConcluir({ id: "t1" }, { substituida: true })}>concluir avaliação substituída</button>
+    </div>
+  ),
+}));
 vi.mock("../ocorrencia/FormularioOcorrencia", () => ({
   default: ({ aoConcluir }) => (
     <div>
@@ -109,6 +121,25 @@ describe("PainelDetalheTrecho e o login", () => {
     expect(aoReportado).toHaveBeenCalledTimes(1);
     expect(screen.getByText("formulário de ocorrência")).toBeTruthy();
     expect(screen.queryByText("Ocorrência registrada. Obrigado!")).toBeNull();
+  });
+
+  it("avaliação nova confirma com a mensagem de envio", () => {
+    montar({ autenticado: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "Avaliar este trecho" }));
+    fireEvent.click(screen.getByRole("button", { name: "concluir avaliação nova" }));
+
+    expect(screen.getByText("Avaliação enviada. Obrigado!")).toBeTruthy();
+  });
+
+  it("avaliação substituída confirma com a mensagem de atualização", () => {
+    montar({ autenticado: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "Avaliar este trecho" }));
+    fireEvent.click(screen.getByRole("button", { name: "concluir avaliação substituída" }));
+
+    expect(screen.getByText("Avaliação atualizada. Obrigado!")).toBeTruthy();
+    expect(screen.queryByText("Avaliação enviada. Obrigado!")).toBeNull();
   });
 
   it("trecho inativo desabilita reportar problema", () => {

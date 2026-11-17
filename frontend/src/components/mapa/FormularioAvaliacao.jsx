@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DIMENSOES, NOTA_INICIAL, NOTA_MAXIMA, NOTA_MINIMA } from "../../config/dimensoes";
-import { enviarAvaliacao } from "../../services/avaliacaoService";
+import { buscarMinhaAvaliacao, enviarAvaliacao } from "../../services/avaliacaoService";
 import Button from "../ui/Button";
 
 function notasIniciais() {
@@ -17,6 +17,25 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
   const [notas, setNotas] = useState(notasIniciais);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(null);
+  const [anterior, setAnterior] = useState(null);
+  const [carregandoAnterior, setCarregandoAnterior] = useState(true);
+
+  useEffect(() => {
+    let ativo = true;
+    buscarMinhaAvaliacao(trechoId)
+      .then((minha) => {
+        if (!ativo || !minha) return;
+        setAnterior(minha);
+        setNotas(Object.fromEntries(DIMENSOES.map(({ chave }) => [chave, minha[chave]])));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (ativo) setCarregandoAnterior(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [trechoId]);
 
   function alterarNota(chave, valor) {
     setNotas((atuais) => ({ ...atuais, [chave]: Number(valor) }));
@@ -28,7 +47,7 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
     setErro(null);
     try {
       const resposta = await enviarAvaliacao(trechoId, notas);
-      aoConcluir(resposta.trecho);
+      aoConcluir(resposta.trecho, { substituida: resposta.substituida });
     } catch (falha) {
       setErro(mensagemDeErro(falha));
     } finally {
@@ -38,6 +57,11 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
 
   return (
     <form onSubmit={enviar} className="mt-4 flex max-h-[50dvh] flex-col gap-4 overflow-y-auto pr-1">
+      {anterior && (
+        <p role="status" className="rounded-lg bg-base-2 px-3 py-2 text-sm text-texto">
+          Você já avaliou este trecho. Enviar de novo substitui a sua avaliação anterior.
+        </p>
+      )}
       {DIMENSOES.map(({ chave, rotulo, apoio }) => {
         const idCampo = `avaliacao-${chave}`;
         return (
@@ -57,7 +81,7 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
               max={NOTA_MAXIMA}
               step={1}
               value={notas[chave]}
-              disabled={enviando}
+              disabled={enviando || carregandoAnterior}
               onChange={(evento) => alterarNota(chave, evento.target.value)}
               aria-describedby={`${idCampo}-apoio`}
               className="w-full accent-primary-light"
@@ -80,8 +104,8 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
       )}
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={enviando}>
-          {enviando ? "Enviando..." : "Enviar avaliação"}
+        <Button type="submit" disabled={enviando || carregandoAnterior}>
+          {enviando ? "Enviando..." : anterior ? "Atualizar avaliação" : "Enviar avaliação"}
         </Button>
         <Button type="button" variante="secundario" onClick={aoCancelar} disabled={enviando}>
           Cancelar
