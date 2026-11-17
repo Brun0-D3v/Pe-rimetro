@@ -20,4 +20,11 @@ public interface TrechoRepository extends JpaRepository<Trecho, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Trecho t where t.id = :id")
     Optional<Trecho> buscarParaAtualizacao(@Param("id") UUID id);
+
+    @Query("""
+            select t from Trecho t join fetch t.regiao
+            where t.status = br.com.perimetro.entity.AtivoInativo.ATIVO
+              and (:regiaoId is null or t.regiao.id = :regiaoId)
+            """)
+    List<Trecho> buscarAtivos(@Param("regiaoId") UUID regiaoId);
 }
