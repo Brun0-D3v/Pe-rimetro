@@ -61,4 +61,14 @@ public interface OcorrenciaRepository extends JpaRepository<Ocorrencia, UUID> {
 
         long getTotal();
     }
+
+    @EntityGraph(attributePaths = {"trecho", "categoria"})
+    @Query("""
+            select o from Ocorrencia o
+            where o.status = br.com.perimetro.entity.StatusOcorrencia.VISIVEL
+              and (:regiaoId is null or o.trecho.regiao.id = :regiaoId)
+              and (:categoriaId is null or o.categoria.id = :categoriaId)
+            """)
+    Page<Ocorrencia> buscarVisiveis(@Param("regiaoId") UUID regiaoId, @Param("categoriaId") UUID categoriaId,
+                                    Pageable pageable);
 }

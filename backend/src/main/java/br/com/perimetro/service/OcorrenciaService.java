@@ -83,6 +83,13 @@ public class OcorrenciaService {
         return montar(pag, Map.of());
     }
 
+    /** Lista do Dashboard: ocorrências visíveis de qualquer trecho, filtráveis, sem identificar o autor. */
+    @Transactional(readOnly = true)
+    public PaginaDto<OcorrenciaResponseDto> listarPublicas(UUID regiaoId, UUID categoriaId, int pagina, int tamanho) {
+        Page<Ocorrencia> pag = ocorrenciaRepository.buscarVisiveis(regiaoId, categoriaId, pedido(pagina, tamanho));
+        return montar(pag, Map.of());
+    }
+
     @Transactional(readOnly = true)
     public List<ContagemOcorrenciaDto> contagemPorTrecho() {
         return ocorrenciaRepository.contarVisiveisPorTrecho().stream()

@@ -13,12 +13,15 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -427,5 +430,122 @@ class DashboardIntegracaoTest extends IntegracaoBase {
         mockMvc.perform(get("/api/v1/dashboard/trechos/{id}/historico", UUID.randomUUID())
                         .header("Authorization", autorizacao(Perfil.CIDADAO)))
                 .andExpect(status().isNotFound());
+    }
+
+    private static final byte[] PNG = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
+
+    private void ocultar(String ocorrenciaId) throws Exception {
+        mockMvc.perform(patch("/api/v1/ocorrencias/{id}", ocorrenciaId)
+                        .header("Authorization", autorizacao(Perfil.ADMINISTRADOR))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"OCULTA\"}"))
+                .andExpect(status().isOk());
+    }
+
+    private List<String> idsDe(String json) {
+        return JsonPath.read(json, "$.itens[*].id");
+    }
+
+    private String listarOcorrencias(String cidadao, String... parametros) throws Exception {
+        var req = get("/api/v1/dashboard/ocorrencias").header("Authorization", cidadao);
+        for (int i = 0; i < parametros.length; i += 2) {
+            req = req.param(parametros[i], parametros[i + 1]);
+        }
+        return mockMvc.perform(req).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void ocorrenciasDoDashboardFiltramPorCategoriaERegiaoEOcultamOcultasEAutor() throws Exception {
+        Regiao centro = regiao("Centro");
+        Regiao norte = regiao("Zona Norte");
+        Trecho a = trecho("Rua A", centro);
+        Trecho b = trecho("Rua B", norte);
+        String aCat0 = reportar(a, 0);
+        String aCat1 = reportar(a, 1);
+        String bCat0 = reportar(b, 0);
+        String oculta = reportar(a, 0);
+        ocultar(oculta);
+        String cidadao = autorizacao(Perfil.CIDADAO);
+
+        String todas = listarOcorrencias(cidadao);
+        assertThat((Integer) JsonPath.read(todas, "$.total")).isEqualTo(3);
+        assertThat(idsDe(todas)).containsExactlyInAnyOrder(aCat0, aCat1, bCat0).doesNotContain(oculta);
+        assertThat(todas).doesNotContain("autorNome").doesNotContain("usuarioId");
+        mockMvc.perform(get("/api/v1/dashboard/ocorrencias").header("Authorization", cidadao))
+                .andExpect(jsonPath("$.itens[0].autorNome").doesNotExist())
+                .andExpect(jsonPath("$.itens[0].trechoNome").exists());
+
+        String doCentro = listarOcorrencias(cidadao, "regiaoId", centro.getId().toString());
+        assertThat((Integer) JsonPath.read(doCentro, "$.total")).isEqualTo(2);
+        assertThat(idsDe(doCentro)).containsExactlyInAnyOrder(aCat0, aCat1);
+
+        String daCategoria0 = listarOcorrencias(cidadao, "categoriaId", categoriaId(0).toString());
+        assertThat((Integer) JsonPath.read(daCategoria0, "$.total")).isEqualTo(2);
+        assertThat(idsDe(daCategoria0)).containsExactlyInAnyOrder(aCat0, bCat0);
+
+        String combinado = listarOcorrencias(cidadao, "regiaoId", centro.getId().toString(),
+                "categoriaId", categoriaId(0).toString());
+        assertThat((Integer) JsonPath.read(combinado, "$.total")).isEqualTo(1);
+        assertThat(idsDe(combinado)).containsExactly(aCat0);
+        assertThat((String) JsonPath.read(combinado, "$.itens[0].categoria.id")).isEqualTo(categoriaId(0).toString());
+
+        String limitado = listarOcorrencias(cidadao, "regiaoId", centro.getId().toString(),
+                "categoriaId", categoriaId(0).toString(), "tamanho", "1");
+        assertThat((Integer) JsonPath.read(limitado, "$.total")).isEqualTo(1);
+        assertThat(idsDe(limitado)).hasSize(1);
+    }
+
+    @Test
+    void ocorrenciasDoDashboardPaginamDaMaisRecenteParaAMaisAntiga() throws Exception {
+        Trecho trecho = trecho("Rua A", regiao("Centro"));
+        String primeira = reportar(trecho, 0);
+        String segunda = reportar(trecho, 0);
+        String terceira = reportar(trecho, 0);
+        String cidadao = autorizacao(Perfil.CIDADAO);
+
+        String pagina0 = listarOcorrencias(cidadao, "tamanho", "1", "pagina", "0");
+        String pagina1 = listarOcorrencias(cidadao, "tamanho", "1", "pagina", "1");
+        String pagina2 = listarOcorrencias(cidadao, "tamanho", "1", "pagina", "2");
+
+        assertThat((Integer) JsonPath.read(pagina0, "$.total")).isEqualTo(3);
+        assertThat(idsDe(pagina0)).containsExactly(terceira);
+        assertThat(idsDe(pagina1)).containsExactly(segunda);
+        assertThat(idsDe(pagina2)).containsExactly(primeira);
+    }
+
+    @Test
+    void ocorrenciaVisivelDeTrechoInativoApareceEFotosVemSemAutor() throws Exception {
+        Regiao centro = regiao("Centro");
+        Trecho inativo = trechoRepository.save(new Trecho("Rua Inativa", List.of(new PontoDto(-8.06, -34.87)),
+                -8.06, -34.87, AtivoInativo.INATIVO, centro));
+        UUID autorId = usuarioRepository.save(new br.com.perimetro.entity.Usuario(
+                "Autor Secreto", "autor-secreto@perimetro.test", "hash", Perfil.CIDADAO)).getId();
+        Ocorrencia salva = ocorrenciaRepository.save(new Ocorrencia(
+                inativo, categoriaRepository.findAllByOrderByNomeAsc().get(0), "Buraco", autorId));
+
+        Trecho ativo = trecho("Rua Ativa", centro);
+        String donoToken = autorizacao(Perfil.CIDADAO);
+        String corpo = mockMvc.perform(post("/api/v1/trechos/{id}/ocorrencias", ativo.getId())
+                        .header("Authorization", donoToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"categoriaId\":\"" + categoriaId(1) + "\",\"descricao\":\"Com foto\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String comFoto = JsonPath.read(corpo, "$.id");
+        String fotoId = objectMapper.readTree(mockMvc.perform(multipart("/api/v1/ocorrencias/{id}/fotos", comFoto)
+                        .file(new MockMultipartFile("arquivo", "foto.png", "image/png", PNG))
+                        .header("Authorization", donoToken))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        String cidadao = autorizacao(Perfil.CIDADAO);
+        String resposta = listarOcorrencias(cidadao);
+
+        assertThat((Integer) JsonPath.read(resposta, "$.total")).isEqualTo(2);
+        assertThat(idsDe(resposta)).containsExactlyInAnyOrder(salva.getId().toString(), comFoto);
+        assertThat((List<Object>) JsonPath.read(resposta, "$.itens[?(@.id == '" + comFoto + "')].fotos[*].id"))
+                .containsExactly((Object) fotoId);
+        assertThat((List<Object>) JsonPath.read(resposta, "$.itens[?(@.id == '" + salva.getId() + "')].fotos[*]"))
+                .isEmpty();
+        assertThat(resposta).doesNotContain("autorNome").doesNotContain("usuarioId")
+                .doesNotContain("Autor Secreto").doesNotContain(autorId.toString());
     }
 }
