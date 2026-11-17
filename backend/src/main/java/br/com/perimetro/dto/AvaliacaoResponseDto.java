@@ -16,8 +16,9 @@ public class AvaliacaoResponseDto {
     private final int notaTravessias;
     private final int notaMobiliario;
     private final TrechoResponseDto trecho;
+    private final boolean substituida;
 
-    public AvaliacaoResponseDto(Avaliacao avaliacao, TrechoResponseDto trecho) {
+    public AvaliacaoResponseDto(Avaliacao avaliacao, TrechoResponseDto trecho, boolean substituida) {
         this.id = avaliacao.getId();
         this.criadoEm = avaliacao.getCriadoEm();
         this.notaCalcada = avaliacao.getNotaCalcada();
@@ -27,6 +28,11 @@ public class AvaliacaoResponseDto {
         this.notaTravessias = avaliacao.getNotaTravessias();
         this.notaMobiliario = avaliacao.getNotaMobiliario();
         this.trecho = trecho;
+        this.substituida = substituida;
+    }
+
+    public boolean isSubstituida() {
+        return substituida;
     }
 
     public UUID getId() {

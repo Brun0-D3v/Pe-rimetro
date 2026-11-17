@@ -58,6 +58,9 @@ public class Avaliacao {
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 
+    @Column(name = "atualizado_em", nullable = false)
+    private Instant atualizadoEm;
+
     protected Avaliacao() {
     }
 
@@ -71,6 +74,22 @@ public class Avaliacao {
         this.notaTravessias = notaTravessias;
         this.notaMobiliario = notaMobiliario;
         this.criadoEm = Instant.now();
+        this.atualizadoEm = this.criadoEm;
+    }
+
+    public void substituirNotas(int notaCalcada, int notaAcessibilidade, int notaIluminacao,
+                                int notaArborizacao, int notaTravessias, int notaMobiliario) {
+        this.notaCalcada = notaCalcada;
+        this.notaAcessibilidade = notaAcessibilidade;
+        this.notaIluminacao = notaIluminacao;
+        this.notaArborizacao = notaArborizacao;
+        this.notaTravessias = notaTravessias;
+        this.notaMobiliario = notaMobiliario;
+        this.atualizadoEm = Instant.now();
+    }
+
+    public Instant getAtualizadoEm() {
+        return atualizadoEm;
     }
 
     public UUID getId() {

@@ -160,6 +160,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(corpo);
     }
 
+    @ExceptionHandler(AvaliacaoNaoEncontradaException.class)
+    public ResponseEntity<ErroResponseDto> tratarAvaliacaoNaoEncontrada(AvaliacaoNaoEncontradaException excecao) {
+        ErroResponseDto corpo = new ErroResponseDto(excecao.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(corpo);
+    }
+
     @ExceptionHandler(MuitasTentativasException.class)
     public ResponseEntity<ErroResponseDto> tratarMuitasTentativas(MuitasTentativasException excecao) {
         ErroResponseDto corpo = new ErroResponseDto(excecao.getMessage(), LocalDateTime.now());
