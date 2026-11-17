@@ -233,4 +233,199 @@ class DashboardIntegracaoTest extends IntegracaoBase {
                 .andExpect(jsonPath("$.ocorrenciasPorCategoria[0].total").value(1))
                 .andExpect(jsonPath("$.regioes.length()").value(1));
     }
+
+    private void criarInativoAvaliado(Regiao regiao) {
+        Trecho inativo = trechoRepository.save(new Trecho("Rua Inativa", List.of(new PontoDto(-8.06, -34.87)),
+                -8.06, -34.87, AtivoInativo.INATIVO, regiao));
+        avaliacaoRepository.save(new Avaliacao(inativo, 1, 1, 1, 1, 1, 1));
+        inativo.registrarIndice(new BigDecimal("1.00"), 1);
+        trechoRepository.save(inativo);
+    }
+
+    @Test
+    void trechosCriticosOrdenamDoPiorParaOMelhorEFiltramPorRegiaoELimite() throws Exception {
+        Regiao centro = regiao("Centro");
+        Regiao norte = regiao("Zona Norte");
+        Trecho a = trecho("Rua A", centro);
+        Trecho b = trecho("Rua B", centro);
+        Trecho c = trecho("Rua C", centro);
+        Trecho d = trecho("Rua D", norte);
+        avaliar(a, 2);
+        avaliar(a, 4); // A: média 3,0 em todas as dimensões, 2 avaliações
+        avaliarComCorpo(b, notas(3, 3, 9, 9, 3, 3)); // índice 4,80; iluminação 9
+        avaliarComCorpo(c, notas(9, 9, 1, 7, 9, 9)); // índice 7,50; iluminação 1
+        avaliar(d, 5);
+        criarInativoAvaliado(centro); // índice 1,00: apareceria em primeiro se não fosse excluído
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].nome").value("Rua A"))
+                .andExpect(jsonPath("$[0].trechoId").value(a.getId().toString()))
+                .andExpect(jsonPath("$[0].regiaoNome").value("Centro"))
+                .andExpect(jsonPath("$[0].valor").value(3.0))
+                .andExpect(jsonPath("$[0].classificacao").value("RUIM"))
+                .andExpect(jsonPath("$[0].totalAvaliacoes").value(2))
+                .andExpect(jsonPath("$[1].nome").value("Rua B"))
+                .andExpect(jsonPath("$[1].valor").value(4.8))
+                .andExpect(jsonPath("$[1].classificacao").value("MEDIO"))
+                .andExpect(jsonPath("$[1].totalAvaliacoes").value(1))
+                .andExpect(jsonPath("$[2].nome").value("Rua D"))
+                .andExpect(jsonPath("$[2].regiaoNome").value("Zona Norte"))
+                .andExpect(jsonPath("$[2].valor").value(5.0))
+                .andExpect(jsonPath("$[3].nome").value("Rua C"))
+                .andExpect(jsonPath("$[3].valor").value(7.5))
+                .andExpect(jsonPath("$[3].classificacao").value("BOM"));
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("limite", "2")
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].nome").value("Rua A"))
+                .andExpect(jsonPath("$[1].nome").value("Rua B"));
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("regiaoId", centro.getId().toString())
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].nome").value("Rua A"))
+                .andExpect(jsonPath("$[1].nome").value("Rua B"))
+                .andExpect(jsonPath("$[2].nome").value("Rua C"));
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("regiaoId", norte.getId().toString())
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nome").value("Rua D"));
+    }
+
+    @Test
+    void filtrarPorDimensaoReordenaPelaMediaDaDimensaoENaoPeloIndice() throws Exception {
+        Regiao centro = regiao("Centro");
+        Regiao norte = regiao("Zona Norte");
+        Trecho a = trecho("Rua A", centro);
+        Trecho b = trecho("Rua B", centro);
+        Trecho c = trecho("Rua C", centro);
+        Trecho d = trecho("Rua D", norte);
+        avaliar(a, 2);
+        avaliar(a, 4); // iluminação média 3,0
+        avaliarComCorpo(b, notas(3, 3, 9, 9, 3, 3)); // iluminação 9
+        avaliarComCorpo(c, notas(9, 9, 1, 7, 9, 9)); // iluminação 1: pior trecho nela, melhor no índice
+        avaliar(d, 5);
+        criarInativoAvaliado(centro);
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("dimensao", "ILUMINACAO")
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].nome").value("Rua C"))
+                .andExpect(jsonPath("$[0].valor").value(1.0))
+                .andExpect(jsonPath("$[0].classificacao").value("RUIM"))
+                .andExpect(jsonPath("$[1].nome").value("Rua A"))
+                .andExpect(jsonPath("$[1].valor").value(3.0))
+                .andExpect(jsonPath("$[2].nome").value("Rua D"))
+                .andExpect(jsonPath("$[2].valor").value(5.0))
+                .andExpect(jsonPath("$[3].nome").value("Rua B"))
+                .andExpect(jsonPath("$[3].valor").value(9.0))
+                .andExpect(jsonPath("$[3].classificacao").value("BOM"));
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("dimensao", "ILUMINACAO").param("limite", "1")
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nome").value("Rua C"));
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("dimensao", "CALCADA")
+                        .param("regiaoId", centro.getId().toString())
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].nome").value("Rua A"))
+                .andExpect(jsonPath("$[0].valor").value(3.0))
+                .andExpect(jsonPath("$[1].nome").value("Rua B"))
+                .andExpect(jsonPath("$[1].valor").value(3.0))
+                .andExpect(jsonPath("$[2].nome").value("Rua C"))
+                .andExpect(jsonPath("$[2].valor").value(9.0));
+    }
+
+    @Test
+    void limiteForaDaFaixaUsaOPadraoOuOMaximo() throws Exception {
+        Regiao centro = regiao("Centro");
+        for (int i = 0; i < 12; i++) {
+            avaliar(trecho("Rua %02d".formatted(i), centro), 5);
+        }
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("limite", "0")
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(10));
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("limite", "-3")
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(10));
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("limite", "500")
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.length()").value(12));
+    }
+
+    @Test
+    void dimensaoInvalidaDevolve400() throws Exception {
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").param("dimensao", "BARULHO")
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void historicoAcumulaOIndiceAvaliacaoAAvaliacao() throws Exception {
+        Trecho trecho = trecho("Rua A", regiao("Centro"));
+        avaliar(trecho, 2);
+        avaliar(trecho, 8);
+        avaliar(trecho, 8);
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos/{id}/historico", trecho.getId())
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trechoId").value(trecho.getId().toString()))
+                .andExpect(jsonPath("$.trechoNome").value("Rua A"))
+                .andExpect(jsonPath("$.pontos.length()").value(3))
+                .andExpect(jsonPath("$.pontos[0].indice").value(2.0))
+                .andExpect(jsonPath("$.pontos[0].totalAvaliacoes").value(1))
+                .andExpect(jsonPath("$.pontos[1].indice").value(5.0))
+                .andExpect(jsonPath("$.pontos[1].totalAvaliacoes").value(2))
+                .andExpect(jsonPath("$.pontos[2].indice").value(6.0))
+                .andExpect(jsonPath("$.pontos[2].totalAvaliacoes").value(3))
+                .andExpect(jsonPath("$.pontos[0].criadoEm").exists());
+    }
+
+    @Test
+    void historicoNaoGanhaPontoQuandoOUsuarioReavalia() throws Exception {
+        Trecho trecho = trecho("Rua A", regiao("Centro"));
+        String primeiro = autorizacao(Perfil.CIDADAO);
+        mockMvc.perform(post("/api/v1/trechos/{id}/avaliacoes", trecho.getId())
+                        .header("Authorization", primeiro).contentType(MediaType.APPLICATION_JSON).content(notas(2)))
+                .andExpect(status().isCreated());
+        avaliar(trecho, 8);
+        // Reavaliação: substitui a avaliação do primeiro usuário (200), sem criar um terceiro ponto.
+        mockMvc.perform(post("/api/v1/trechos/{id}/avaliacoes", trecho.getId())
+                        .header("Authorization", primeiro).contentType(MediaType.APPLICATION_JSON).content(notas(6)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos/{id}/historico", trecho.getId())
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.pontos.length()").value(2))
+                .andExpect(jsonPath("$.pontos[0].indice").value(6.0))
+                .andExpect(jsonPath("$.pontos[0].totalAvaliacoes").value(1))
+                .andExpect(jsonPath("$.pontos[1].indice").value(7.0))
+                .andExpect(jsonPath("$.pontos[1].totalAvaliacoes").value(2));
+    }
+
+    @Test
+    void historicoDeTrechoSemAvaliacoesDevolveListaVazia() throws Exception {
+        Trecho trecho = trecho("Rua A", regiao("Centro"));
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos/{id}/historico", trecho.getId())
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trechoNome").value("Rua A"))
+                .andExpect(jsonPath("$.pontos.length()").value(0));
+    }
+
+    @Test
+    void historicoDeTrechoInexistenteDevolve404() throws Exception {
+        mockMvc.perform(get("/api/v1/dashboard/trechos/{id}/historico", UUID.randomUUID())
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(status().isNotFound());
+    }
 }

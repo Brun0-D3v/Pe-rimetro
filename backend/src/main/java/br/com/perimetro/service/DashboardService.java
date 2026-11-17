@@ -1,15 +1,20 @@
 package br.com.perimetro.service;
 
+import br.com.perimetro.dto.HistoricoTrechoDto;
 import br.com.perimetro.dto.IndicadoresDto;
 import br.com.perimetro.dto.IndicadoresDto.Distribuicao;
 import br.com.perimetro.dto.IndicadoresDto.IndicadorRegiao;
 import br.com.perimetro.dto.IndicadoresDto.MediaDimensao;
 import br.com.perimetro.dto.IndicadoresDto.OcorrenciasPorCategoria;
+import br.com.perimetro.dto.TrechoCriticoDto;
+import br.com.perimetro.entity.Avaliacao;
 import br.com.perimetro.entity.Classificacao;
 import br.com.perimetro.entity.Regiao;
 import br.com.perimetro.entity.Trecho;
+import br.com.perimetro.exception.TrechoNaoEncontradoException;
 import br.com.perimetro.repository.AvaliacaoRepository;
 import br.com.perimetro.repository.AvaliacaoRepository.MediasPorDimensao;
+import br.com.perimetro.repository.AvaliacaoRepository.ResumoDoTrecho;
 import br.com.perimetro.repository.OcorrenciaRepository;
 import br.com.perimetro.repository.TrechoRepository;
 import org.springframework.stereotype.Service;
@@ -26,6 +31,10 @@ import java.util.UUID;
 
 @Service
 public class DashboardService {
+
+    private static final int LIMITE_PADRAO = 10;
+    private static final int LIMITE_MAXIMO = 50;
+    private static final int MAXIMO_DE_PONTOS = 200;
 
     private final TrechoRepository trechoRepository;
     private final AvaliacaoRepository avaliacaoRepository;
@@ -59,6 +68,57 @@ public class DashboardService {
                 porCategoria.stream().mapToLong(OcorrenciasPorCategoria::total).sum(),
                 porCategoria,
                 regioes(trechos));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrechoCriticoDto> trechosCriticos(Dimensao dimensao, UUID regiaoId, int limite) {
+        int tamanho = limite < 1 ? LIMITE_PADRAO : Math.min(limite, LIMITE_MAXIMO);
+        return avaliacaoRepository.resumirTrechosAvaliados(regiaoId).stream()
+                .map(resumo -> paraCritico(resumo, dimensao))
+                .sorted(Comparator.comparing(TrechoCriticoDto::valor).thenComparing(TrechoCriticoDto::nome))
+                .limit(tamanho)
+                .toList();
+    }
+
+    private static TrechoCriticoDto paraCritico(ResumoDoTrecho resumo, Dimensao dimensao) {
+        BigDecimal valor = dimensao == null
+                ? resumo.getIndice()
+                : BigDecimal.valueOf(dimensao.mediaDe(resumo)).setScale(2, RoundingMode.HALF_UP);
+        return new TrechoCriticoDto(resumo.getTrechoId(), resumo.getTrechoNome(), resumo.getRegiaoNome(), valor,
+                Classificacao.de(valor), resumo.getTotal());
+    }
+
+    @Transactional(readOnly = true)
+    public HistoricoTrechoDto historico(UUID trechoId) {
+        Trecho trecho = trechoRepository.findById(trechoId)
+                .orElseThrow(() -> new TrechoNaoEncontradoException("Trecho não encontrado: " + trechoId));
+        List<Avaliacao> avaliacoes = avaliacaoRepository.findByTrechoIdOrderByCriadoEmAscIdAsc(trechoId);
+
+        double calcada = 0;
+        double acessibilidade = 0;
+        double iluminacao = 0;
+        double arborizacao = 0;
+        double travessias = 0;
+        double mobiliario = 0;
+        List<HistoricoTrechoDto.Ponto> pontos = new ArrayList<>();
+        for (int i = 0; i < avaliacoes.size(); i++) {
+            Avaliacao a = avaliacoes.get(i);
+            calcada += a.getNotaCalcada();
+            acessibilidade += a.getNotaAcessibilidade();
+            iluminacao += a.getNotaIluminacao();
+            arborizacao += a.getNotaArborizacao();
+            travessias += a.getNotaTravessias();
+            mobiliario += a.getNotaMobiliario();
+            int n = i + 1;
+            pontos.add(new HistoricoTrechoDto.Ponto(a.getCriadoEm(),
+                    CalculadoraIndice.indice(calcada / n, acessibilidade / n, iluminacao / n,
+                            arborizacao / n, travessias / n, mobiliario / n),
+                    n));
+        }
+        List<HistoricoTrechoDto.Ponto> recentes = pontos.size() > MAXIMO_DE_PONTOS
+                ? pontos.subList(pontos.size() - MAXIMO_DE_PONTOS, pontos.size())
+                : pontos;
+        return new HistoricoTrechoDto(trecho.getId(), trecho.getNome(), List.copyOf(recentes));
     }
 
     private static BigDecimal media(List<Trecho> avaliados) {
