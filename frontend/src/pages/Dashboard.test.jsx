@@ -98,7 +98,7 @@ describe("Dashboard", () => {
 
     expect(dentro.getByText("Centro")).toBeTruthy();
     expect(dentro.getByText("8,4 · 2 de 2 avaliados")).toBeTruthy();
-    expect(dentro.getByText("sem avaliações (1 trechos)")).toBeTruthy();
+    expect(dentro.getByText("sem avaliações (1 trecho)")).toBeTruthy();
     expect(dentro.getByTestId("barra-r2").style.width).toBe("0%");
     expect(dentro.getByTestId("barra-r1").style.width).toBe("84%");
 
@@ -107,6 +107,63 @@ describe("Dashboard", () => {
     expect(dentro.getByTestId("barra-c1").style.width).toBe("100%");
     expect(dentro.getByTestId("barra-c2").style.width).toBe("50%");
   });
+
+  it("usa o plural de trechos só quando há mais de um", () => {
+    preparar({
+      dados: {
+        ...indicadores,
+        regioes: [
+          { regiaoId: "r2", nome: "Bairro Novo", totalTrechos: 1, trechosAvaliados: 0 },
+          { regiaoId: "r3", nome: "Vila Velha", totalTrechos: 3, trechosAvaliados: 0 },
+        ],
+      },
+    });
+
+    render(<Dashboard />);
+
+    expect(screen.getByText("sem avaliações (1 trecho)")).toBeTruthy();
+    expect(screen.getByText("sem avaliações (3 trechos)")).toBeTruthy();
+  });
+
+  it("não mostra o ranking antigo de trechos críticos enquanto o novo carrega", () => {
+    preparar();
+    useTrechosCriticos.mockReturnValue({ dados: criticos, carregando: true, erro: false, tentarNovamente: vi.fn() });
+
+    render(<Dashboard />);
+
+    expect(screen.queryByText("Rua da Aurora")).toBeNull();
+    expect(screen.queryByText("Rua Nova")).toBeNull();
+  });
+
+  it("mostra o ranking de trechos críticos quando terminou de carregar", () => {
+    preparar();
+    useTrechosCriticos.mockReturnValue({ dados: criticos, carregando: false, erro: false, tentarNovamente: vi.fn() });
+
+    render(<Dashboard />);
+
+    expect(screen.getByText("Rua da Aurora")).toBeTruthy();
+    expect(screen.getByText("Rua Nova")).toBeTruthy();
+  });
+
+  it("marca os indicadores como atualizando enquanto recarrega e mantém os números", () => {
+    preparar({ carregando: true });
+
+    const { container } = render(<Dashboard />);
+
+    expect(screen.getByRole("status").textContent).toBe("Atualizando...");
+    expect(container.querySelector("[aria-busy]").getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByText("2 de 3")).toBeTruthy();
+  });
+
+  it("não mostra o aviso de atualização quando os indicadores estão prontos", () => {
+    preparar({ carregando: false });
+
+    const { container } = render(<Dashboard />);
+
+    expect(screen.queryByText("Atualizando...")).toBeNull();
+    expect(container.querySelector("[aria-busy]").getAttribute("aria-busy")).not.toBe("true");
+  });
+
   it("mostra erro com botão de tentar de novo quando os indicadores falham", () => {
     preparar({ dados: null, erro: true });
 

@@ -55,7 +55,15 @@ export default function Dashboard() {
       {carregando && !indicadores && <p className="text-sm text-texto-mute">Carregando indicadores...</p>}
 
       {indicadores && (
-        <>
+        <div
+          aria-busy={carregando}
+          className={`flex flex-col gap-6 transition-opacity ${carregando ? "opacity-60" : ""}`}
+        >
+          {carregando && (
+            <p role="status" className="text-sm text-texto-mute">
+              Atualizando...
+            </p>
+          )}
           <section aria-label="Resumo" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <CartaoIndicador
               titulo="Índice médio"
@@ -98,7 +106,7 @@ export default function Dashboard() {
                 valor: r.indiceMedio === undefined || r.indiceMedio === null ? 0 : Number(r.indiceMedio),
                 texto:
                   r.indiceMedio === undefined || r.indiceMedio === null
-                    ? `sem avaliações (${r.totalTrechos} trechos)`
+                    ? `sem avaliações (${r.totalTrechos === 1 ? "1 trecho" : `${r.totalTrechos} trechos`})`
                     : `${formatarIndice(r.indiceMedio)} · ${r.trechosAvaliados} de ${r.totalTrechos} avaliados`,
                 cor: corDoTrecho(r.classificacao),
               }))}
@@ -116,12 +124,13 @@ export default function Dashboard() {
               }))}
             />
           </section>
-        </>
+        </div>
       )}
 
       <section aria-label="Trechos críticos" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <TrechosCriticos
-          trechos={criticos.dados}
+          // useDadosRemotos mantém os dados antigos ao recarregar: sem isto o ranking antigo apareceria sob o novo título
+          trechos={criticos.carregando ? null : criticos.dados}
           dimensao={filtros.dimensao}
           carregando={criticos.carregando}
           erro={criticos.erro}
