@@ -20,13 +20,13 @@ export default function App() {
           <Route index element={<Mapa />} />
           <Route path="avaliacao" element={<Avaliacao />} />
           <Route path="ocorrencia" element={<Ocorrencia />} />
-          <Route path="dashboard" element={<Dashboard />} />
         </Route>
         <Route element={<Layout />}>
           <Route path="entrar" element={<Login />} />
           <Route path="cadastrar" element={<Cadastro />} />
           <Route element={<RotaProtegida />}>
             <Route path="app/perfil" element={<Perfil />} />
+            <Route path="app/dashboard" element={<Dashboard />} />
             <Route element={<RotaProtegida apenasAdmin />}>
               <Route path="app/moderacao" element={<Moderacao />} />
             </Route>
