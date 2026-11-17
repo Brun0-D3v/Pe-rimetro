@@ -34,6 +34,16 @@ class LoginLimiteIntegracaoTest extends IntegracaoBase {
     }
 
     @Test
+    void emailMaiorQue254CaracteresDevolve400ENaoAlimentaOLimitador() throws Exception {
+        String enorme = "a".repeat(250) + "@t.com";
+        for (int i = 0; i < 25; i++) {
+            tentar(i + enorme, 400);
+        }
+
+        tentar("ana@teste.com", 401);
+    }
+
+    @Test
     void bloquearUmEmailNaoImpedeOutroEmail() throws Exception {
         for (int i = 0; i < 5; i++) {
             tentar("ana@teste.com", 401);
