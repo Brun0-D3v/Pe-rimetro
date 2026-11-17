@@ -3,7 +3,10 @@ package br.com.perimetro.controller;
 import br.com.perimetro.dto.LoginRequestDto;
 import br.com.perimetro.dto.RegistroRequestDto;
 import br.com.perimetro.dto.TokenResponseDto;
+import br.com.perimetro.exception.CredenciaisInvalidasException;
 import br.com.perimetro.service.AutenticacaoService;
+import br.com.perimetro.service.LimitadorDeLogin;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AutenticacaoController {
 
     private final AutenticacaoService autenticacaoService;
+    private final LimitadorDeLogin limitador;
 
-    public AutenticacaoController(AutenticacaoService autenticacaoService) {
+    public AutenticacaoController(AutenticacaoService autenticacaoService, LimitadorDeLogin limitador) {
         this.autenticacaoService = autenticacaoService;
+        this.limitador = limitador;
     }
 
     @PostMapping("/registrar")
@@ -29,7 +34,17 @@ public class AutenticacaoController {
     }
 
     @PostMapping("/login")
-    public TokenResponseDto login(@Valid @RequestBody LoginRequestDto dto) {
-        return autenticacaoService.login(dto);
+    public TokenResponseDto login(@Valid @RequestBody LoginRequestDto dto, HttpServletRequest requisicao) {
+        String ip = requisicao.getRemoteAddr();
+        String email = AutenticacaoService.normalizarEmail(dto.getEmail());
+        limitador.verificar(email, ip);
+        try {
+            TokenResponseDto token = autenticacaoService.login(dto);
+            limitador.registrarSucesso(email);
+            return token;
+        } catch (CredenciaisInvalidasException excecao) {
+            limitador.registrarFalha(email, ip);
+            throw excecao;
+        }
     }
 }

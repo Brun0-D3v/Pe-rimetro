@@ -4,6 +4,7 @@ import br.com.perimetro.dto.ErroResponseDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -157,6 +158,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErroResponseDto> tratarTipoDeMidiaNaoSuportado(HttpMediaTypeNotSupportedException excecao) {
         ErroResponseDto corpo = new ErroResponseDto("Tipo de conteúdo não suportado", LocalDateTime.now());
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(corpo);
+    }
+
+    @ExceptionHandler(MuitasTentativasException.class)
+    public ResponseEntity<ErroResponseDto> tratarMuitasTentativas(MuitasTentativasException excecao) {
+        ErroResponseDto corpo = new ErroResponseDto(excecao.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(excecao.getSegundos()))
+                .body(corpo);
     }
 
     @ExceptionHandler(Exception.class)

@@ -8,6 +8,7 @@ import br.com.perimetro.repository.OcorrenciaRepository;
 import br.com.perimetro.repository.RegiaoRepository;
 import br.com.perimetro.repository.TrechoRepository;
 import br.com.perimetro.repository.UsuarioRepository;
+import br.com.perimetro.service.LimitadorDeLogin;
 import br.com.perimetro.service.TokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,6 +74,9 @@ public abstract class IntegracaoBase {
     @Autowired
     private TokenService tokenService;
 
+    @Autowired
+    private LimitadorDeLogin limitadorDeLogin;
+
     /** Cria um usuário com o perfil e devolve o valor do cabeçalho Authorization ("Bearer ..."). */
     protected String autorizacao(Perfil perfil) {
         Usuario usuario = usuarioRepository.save(new Usuario(
@@ -82,6 +86,7 @@ public abstract class IntegracaoBase {
 
     @BeforeEach
     void limparBanco() {
+        limitadorDeLogin.reiniciar();
         fotoRepository.deleteAll();
         ocorrenciaRepository.deleteAll();
         avaliacaoRepository.deleteAll();
