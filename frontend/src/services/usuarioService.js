@@ -18,3 +18,13 @@ export async function buscarResumo() {
 export async function alterarSenha({ senhaAtual, novaSenha }) {
   await api.put("/usuarios/me/senha", { senhaAtual, novaSenha });
 }
+
+export async function enviarFotoPerfil(arquivo) {
+  const form = new FormData();
+  form.append("arquivo", arquivo);
+  return (await api.post("/usuarios/me/foto", form)).data;
+}
+
+export async function removerFotoPerfil() {
+  await api.delete("/usuarios/me/foto");
+}
