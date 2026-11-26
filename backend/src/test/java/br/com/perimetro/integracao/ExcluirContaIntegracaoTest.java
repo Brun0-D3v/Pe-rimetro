@@ -24,6 +24,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -169,6 +170,27 @@ class ExcluirContaIntegracaoTest extends IntegracaoBase {
 
         mockMvc.perform(post("/api/v1/trechos/{id}/avaliacoes", trecho.getId()).header("Authorization", ana.bearer())
                         .contentType(MediaType.APPLICATION_JSON).content(NOTAS))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenDeAdministradorExcluidoNaoModeraMaisERecebe401() throws Exception {
+        Conta ana = cadastrar("ana@exemplo.com");
+        Trecho trecho = trechoDe(null);
+        UUID categoria = categoriaRepository.findAllByOrderByNomeAsc().get(0).getId();
+        String criada = mockMvc.perform(post("/api/v1/trechos/{id}/ocorrencias", trecho.getId())
+                        .header("Authorization", ana.bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"categoriaId\":\"" + categoria + "\",\"descricao\":\"x\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String ocorrenciaId = objectMapper.readTree(criada).get("id").asString();
+        Conta admin = administrador("admin@exemplo.com");
+        administrador("outro-admin@exemplo.com");
+        excluir(admin.bearer(), "{\"senha\":\"" + SENHA + "\"}").andExpect(status().isNoContent());
+
+        mockMvc.perform(patch("/api/v1/ocorrencias/{id}", ocorrenciaId).header("Authorization", admin.bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"OCULTA\"}"))
                 .andExpect(status().isUnauthorized());
     }
 }
