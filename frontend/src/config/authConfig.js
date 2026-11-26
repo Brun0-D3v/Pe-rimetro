@@ -11,4 +11,5 @@ export const LIMITES_CONTA = {
   emailMax: 254,
   senhaMin: 8,
   senhaMax: 72,
+  regiaoMax: 120,
 };
