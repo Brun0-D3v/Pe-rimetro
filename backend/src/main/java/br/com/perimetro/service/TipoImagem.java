@@ -24,6 +24,12 @@ public enum TipoImagem {
         return extensao;
     }
 
+    /** Tipo de um arquivo já gravado (o nome é sempre UUID + extensão escolhida pelo próprio sistema). */
+    public static Optional<TipoImagem> daExtensao(String nomeArquivo) {
+        String extensao = nomeArquivo.substring(nomeArquivo.lastIndexOf('.') + 1);
+        return Arrays.stream(values()).filter(tipo -> tipo.extensao.equals(extensao)).findFirst();
+    }
+
     public static Optional<TipoImagem> detectar(byte[] b) {
         if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
             return Optional.of(JPEG);

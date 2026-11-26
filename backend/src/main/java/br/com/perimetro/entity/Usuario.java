@@ -40,6 +40,9 @@ public class Usuario {
     @Column(name = "regiao_atuacao", length = 120)
     private String regiaoAtuacao;
 
+    @Column(name = "foto_arquivo", length = 80, unique = true)
+    private String fotoArquivo;
+
     protected Usuario() {
     }
 
@@ -95,5 +98,13 @@ public class Usuario {
 
     public void setRegiaoAtuacao(String regiaoAtuacao) {
         this.regiaoAtuacao = regiaoAtuacao;
+    }
+
+    public String getFotoArquivo() {
+        return fotoArquivo;
+    }
+
+    public void definirFotoArquivo(String fotoArquivo) {
+        this.fotoArquivo = fotoArquivo;
     }
 }

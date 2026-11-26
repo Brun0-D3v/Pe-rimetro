@@ -37,4 +37,12 @@ class TipoImagemTest {
     void arquivoMuitoCurtoNaoEDetectado() {
         assertThat(TipoImagem.detectar(bytes(0xFF))).isEmpty();
     }
+
+    @Test
+    void reconheceOTipoPelaExtensaoDoNomeGravado() {
+        assertThat(TipoImagem.daExtensao("abc.jpg")).contains(TipoImagem.JPEG);
+        assertThat(TipoImagem.daExtensao("abc.png")).contains(TipoImagem.PNG);
+        assertThat(TipoImagem.daExtensao("abc.webp")).contains(TipoImagem.WEBP);
+        assertThat(TipoImagem.daExtensao("abc.gif")).isEmpty();
+    }
 }

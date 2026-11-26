@@ -27,7 +27,15 @@ public class UsuarioResponseDto {
 
     public static UsuarioResponseDto de(Usuario usuario) {
         return new UsuarioResponseDto(usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil(),
-                usuario.getRegiaoAtuacao(), null);
+                usuario.getRegiaoAtuacao(), versaoDaFoto(usuario.getFotoArquivo()));
+    }
+
+    private static String versaoDaFoto(String arquivo) {
+        if (arquivo == null) {
+            return null;
+        }
+        int ponto = arquivo.lastIndexOf('.');
+        return ponto < 0 ? arquivo : arquivo.substring(0, ponto);
     }
 
     public UUID getId() {
