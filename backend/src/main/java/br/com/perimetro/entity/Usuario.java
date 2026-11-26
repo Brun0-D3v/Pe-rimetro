@@ -37,6 +37,9 @@ public class Usuario {
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 
+    @Column(name = "regiao_atuacao", length = 120)
+    private String regiaoAtuacao;
+
     protected Usuario() {
     }
 
@@ -84,5 +87,13 @@ public class Usuario {
 
     public Instant getCriadoEm() {
         return criadoEm;
+    }
+
+    public String getRegiaoAtuacao() {
+        return regiaoAtuacao;
+    }
+
+    public void setRegiaoAtuacao(String regiaoAtuacao) {
+        this.regiaoAtuacao = regiaoAtuacao;
     }
 }

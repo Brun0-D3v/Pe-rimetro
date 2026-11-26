@@ -67,12 +67,21 @@ public class UsuarioService {
         return UsuarioResponseDto.de(carregar(id));
     }
 
-    /** Só o nome pode ser alterado; e-mail e perfil nunca vêm do corpo da requisição. */
+    /** Nome e região de atuação; e-mail e perfil nunca vêm do corpo da requisição. */
     @Transactional
     public UsuarioResponseDto atualizar(UUID id, AtualizarUsuarioRequestDto dto) {
         Usuario usuario = carregar(id);
         usuario.setNome(dto.getNome().trim());
+        usuario.setRegiaoAtuacao(textoOuNulo(dto.getRegiaoAtuacao()));
         return UsuarioResponseDto.de(usuarioRepository.save(usuario));
+    }
+
+    private static String textoOuNulo(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        String limpo = texto.trim();
+        return limpo.isEmpty() ? null : limpo;
     }
 
     /** Histórico das avaliações do próprio usuário, mais recentes primeiro. */
