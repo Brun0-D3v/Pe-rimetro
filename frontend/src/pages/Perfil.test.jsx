@@ -12,6 +12,7 @@ vi.mock("../components/perfil/MinhasAvaliacoes", () => ({ default: () => <p>seç
 vi.mock("../components/perfil/MinhasOcorrencias", () => ({ default: () => <p>seção ocorrências</p> }));
 vi.mock("../components/perfil/AlterarSenha", () => ({ default: () => <p>seção senha</p> }));
 vi.mock("../components/perfil/AtalhosAdmin", () => ({ default: () => <p>seção admin</p> }));
+vi.mock("../components/perfil/ExcluirConta", () => ({ default: () => <p>seção excluir conta</p> }));
 vi.mock("../components/perfil/PreferenciasAcessibilidade", () => ({ default: () => <p>seção acessibilidade</p> }));
 
 function montar(auth) {
@@ -34,7 +35,7 @@ describe("Perfil", () => {
   it("junta as seções do cidadão, sem os atalhos de administração", () => {
     montar({ usuario: ana, ehAdmin: false, sair: vi.fn() });
 
-    for (const texto of ["seção resumo", "seção dados", "seção foto", "seção avaliações", "seção senha", "seção acessibilidade"]) {
+    for (const texto of ["seção resumo", "seção dados", "seção foto", "seção avaliações", "seção senha", "seção acessibilidade", "seção excluir conta"]) {
       expect(screen.getByText(texto)).toBeTruthy();
     }
     expect(screen.queryByText("seção admin")).toBeNull();

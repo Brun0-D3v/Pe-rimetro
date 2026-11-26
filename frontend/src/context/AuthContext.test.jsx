@@ -151,6 +151,17 @@ describe("AuthContext", () => {
     expect(guardada.expiraEm).toBe(original.expiraEm);
   });
 
+  it("encerrarSessao sai e deixa o aviso para a tela de entrada", () => {
+    salvarSessao({ ...resposta(ana) });
+    const { result } = montar();
+
+    act(() => result.current.encerrarSessao("Sua conta foi excluída."));
+
+    expect(result.current.autenticado).toBe(false);
+    expect(result.current.aviso).toBe("Sua conta foi excluída.");
+    expect(localStorage.getItem(CHAVE_SESSAO)).toBeNull();
+  });
+
   it("useAuth fora do provider lança erro claro", () => {
     expect(() => renderHook(() => useAuth())).toThrow("useAuth precisa ser usado dentro de um AuthProvider");
   });

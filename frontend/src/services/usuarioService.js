@@ -28,3 +28,7 @@ export async function enviarFotoPerfil(arquivo) {
 export async function removerFotoPerfil() {
   await api.delete("/usuarios/me/foto");
 }
+
+export async function excluirConta(senha) {
+  await api.delete("/usuarios/me", { data: { senha } });
+}
