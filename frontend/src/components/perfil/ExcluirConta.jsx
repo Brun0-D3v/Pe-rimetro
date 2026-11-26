@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { excluirConta } from "../../services/usuarioService";
@@ -16,6 +16,17 @@ export default function ExcluirConta() {
   const [erroSenha, setErroSenha] = useState(null);
   const [erroServidor, setErroServidor] = useState(null);
   const [excluindo, setExcluindo] = useState(false);
+  const refBotaoAbrir = useRef(null);
+  const jaAbriu = useRef(false);
+
+  useEffect(() => {
+    if (aberto) {
+      jaAbriu.current = true;
+      document.getElementById("excluir-senha")?.focus();
+    } else if (jaAbriu.current) {
+      refBotaoAbrir.current?.focus();
+    }
+  }, [aberto]);
 
   function fechar() {
     setAberto(false);
@@ -56,12 +67,19 @@ export default function ExcluirConta() {
 
       {!aberto ? (
         <div className="mt-4">
-          <Button type="button" variante="secundario" onClick={() => setAberto(true)}>
+          <Button type="button" variante="secundario" ref={refBotaoAbrir} onClick={() => setAberto(true)}>
             Quero excluir minha conta
           </Button>
         </div>
       ) : (
-        <form onSubmit={confirmar} noValidate className="mt-4 flex flex-col gap-4">
+        <form
+          onSubmit={confirmar}
+          noValidate
+          onKeyDown={(evento) => {
+            if (evento.key === "Escape" && !excluindo) fechar();
+          }}
+          className="mt-4 flex flex-col gap-4"
+        >
           <CampoTexto
             id="excluir-senha"
             rotulo="Confirme sua senha"

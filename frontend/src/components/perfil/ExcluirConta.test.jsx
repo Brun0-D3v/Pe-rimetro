@@ -72,6 +72,27 @@ describe("ExcluirConta", () => {
     expect(encerrarSessao).not.toHaveBeenCalled();
   });
 
+  it("ao abrir, o foco vai para o campo de senha", () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Quero excluir minha conta" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Confirme sua senha"));
+  });
+
+  it("Escape fecha o formulário e devolve o foco ao botão que o abriu", () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Quero excluir minha conta" }));
+    fireEvent.keyDown(screen.getByLabelText("Confirme sua senha"), { key: "Escape" });
+    expect(screen.queryByLabelText("Confirme sua senha")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Quero excluir minha conta" }));
+  });
+
+  it("Cancelar devolve o foco ao botão que abriu o formulário", () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Quero excluir minha conta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Quero excluir minha conta" }));
+  });
+
   it("cancelar esconde o formulário", () => {
     montar();
     fireEvent.click(screen.getByRole("button", { name: "Quero excluir minha conta" }));
