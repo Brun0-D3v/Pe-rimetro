@@ -36,6 +36,24 @@ public interface OcorrenciaRepository extends JpaRepository<Ocorrencia, UUID> {
             + "where o.status = br.com.perimetro.entity.StatusOcorrencia.VISIVEL group by o.trecho.id")
     List<ContagemPorTrecho> contarVisiveisPorTrecho();
 
+    @Query("""
+            select o.categoria.id as categoriaId, o.categoria.nome as categoriaNome, count(o) as total
+            from Ocorrencia o
+            where o.status = br.com.perimetro.entity.StatusOcorrencia.VISIVEL
+              and (:regiaoId is null or o.trecho.regiao.id = :regiaoId)
+            group by o.categoria.id, o.categoria.nome
+            order by count(o) desc, o.categoria.nome
+            """)
+    List<ContagemPorCategoria> contarVisiveisPorCategoria(@Param("regiaoId") UUID regiaoId);
+
+    interface ContagemPorCategoria {
+        UUID getCategoriaId();
+
+        String getCategoriaNome();
+
+        long getTotal();
+    }
+
     long countByUsuarioId(UUID usuarioId);
 
     interface ContagemPorTrecho {
@@ -43,4 +61,14 @@ public interface OcorrenciaRepository extends JpaRepository<Ocorrencia, UUID> {
 
         long getTotal();
     }
+
+    @EntityGraph(attributePaths = {"trecho", "categoria"})
+    @Query("""
+            select o from Ocorrencia o
+            where o.status = br.com.perimetro.entity.StatusOcorrencia.VISIVEL
+              and (:regiaoId is null or o.trecho.regiao.id = :regiaoId)
+              and (:categoriaId is null or o.categoria.id = :categoriaId)
+            """)
+    Page<Ocorrencia> buscarVisiveis(@Param("regiaoId") UUID regiaoId, @Param("categoriaId") UUID categoriaId,
+                                    Pageable pageable);
 }

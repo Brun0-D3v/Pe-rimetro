@@ -114,9 +114,9 @@ class PerfilAvaliacoesIntegracaoTest extends IntegracaoBase {
     @Test
     void paginaEImpoeOLimiteDeCinquentaPorPagina() throws Exception {
         Usuario ana = usuario("ana@exemplo.com");
-        Trecho aurora = trecho("Rua da Aurora");
+        // Uma avaliação por usuário e trecho: três avaliações exigem três trechos.
         for (int i = 0; i < 3; i++) {
-            avaliar(aurora, ana, 5, 5, 5, 5, 5, 5);
+            avaliar(trecho("Rua " + i), ana, 5, 5, 5, 5, 5, 5);
         }
 
         mockMvc.perform(get("/api/v1/usuarios/me/avaliacoes?pagina=1&tamanho=2").header("Authorization", bearer(ana)))
@@ -147,7 +147,7 @@ class PerfilAvaliacoesIntegracaoTest extends IntegracaoBase {
         Usuario bia = usuario("bia@exemplo.com");
         Trecho aurora = trecho("Rua da Aurora");
         avaliar(aurora, ana, 5, 5, 5, 5, 5, 5);
-        avaliar(aurora, ana, 6, 6, 6, 6, 6, 6);
+        avaliar(trecho("Rua do Bom Jesus"), ana, 6, 6, 6, 6, 6, 6);
         avaliar(aurora, bia, 7, 7, 7, 7, 7, 7);
         avaliar(aurora, null, 8, 8, 8, 8, 8, 8);
 

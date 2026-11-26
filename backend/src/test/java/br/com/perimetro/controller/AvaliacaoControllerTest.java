@@ -65,7 +65,7 @@ class AvaliacaoControllerTest {
                 List.of(new PontoDto(-8.06, -34.87)), -8.06, -34.87, new BigDecimal("5.00"),
                 AtivoInativo.ATIVO, UUID.randomUUID(), 1, Classificacao.MEDIO);
         when(avaliacaoService.criar(eq(trechoId), any(AvaliacaoRequestDto.class), any(UUID.class)))
-                .thenReturn(new AvaliacaoResponseDto(avaliacao, trechoDto));
+                .thenReturn(new AvaliacaoResponseDto(avaliacao, trechoDto, false));
 
         mockMvc.perform(post(URL, trechoId).with(cidadao()).contentType(MediaType.APPLICATION_JSON).content(json(5)))
                 .andExpect(status().isCreated())

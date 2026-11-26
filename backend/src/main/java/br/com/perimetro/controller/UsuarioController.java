@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -58,6 +59,11 @@ public class UsuarioController {
                                                          @RequestParam(defaultValue = "0") int pagina,
                                                          @RequestParam(defaultValue = "20") int tamanho) {
         return usuarioService.minhasAvaliacoes(idDe(autenticacao), pagina, tamanho);
+    }
+
+    @GetMapping("/me/avaliacoes/trecho/{trechoId}")
+    public MinhaAvaliacaoDto minhaAvaliacaoDoTrecho(Authentication autenticacao, @PathVariable UUID trechoId) {
+        return usuarioService.minhaAvaliacaoDoTrecho(idDe(autenticacao), trechoId);
     }
 
     @GetMapping("/me/ocorrencias")

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -36,16 +37,30 @@ public class AvaliacaoService {
             throw new TrechoInativoException("Trecho inativo não pode ser avaliado: " + trechoId);
         }
 
-        Avaliacao nova = new Avaliacao(
-                trecho,
-                dto.getNotaCalcada(),
-                dto.getNotaAcessibilidade(),
-                dto.getNotaIluminacao(),
-                dto.getNotaArborizacao(),
-                dto.getNotaTravessias(),
-                dto.getNotaMobiliario());
-        nova.registrarAutor(usuarioId);
-        Avaliacao avaliacao = avaliacaoRepository.save(nova);
+        Optional<Avaliacao> anterior = avaliacaoRepository.findByTrechoIdAndUsuarioId(trechoId, usuarioId);
+        boolean substituida = anterior.isPresent();
+        Avaliacao avaliacao;
+        if (substituida) {
+            avaliacao = anterior.get();
+            avaliacao.substituirNotas(
+                    dto.getNotaCalcada(),
+                    dto.getNotaAcessibilidade(),
+                    dto.getNotaIluminacao(),
+                    dto.getNotaArborizacao(),
+                    dto.getNotaTravessias(),
+                    dto.getNotaMobiliario());
+        } else {
+            Avaliacao nova = new Avaliacao(
+                    trecho,
+                    dto.getNotaCalcada(),
+                    dto.getNotaAcessibilidade(),
+                    dto.getNotaIluminacao(),
+                    dto.getNotaArborizacao(),
+                    dto.getNotaTravessias(),
+                    dto.getNotaMobiliario());
+            nova.registrarAutor(usuarioId);
+            avaliacao = avaliacaoRepository.save(nova);
+        }
 
         // Recalcula a partir de todas as avaliações (idempotente), com o trecho travado.
         MediasPorDimensao medias = avaliacaoRepository.mediasPorDimensao(trechoId);
@@ -60,6 +75,6 @@ public class AvaliacaoService {
         trecho.registrarIndice(indice, total);
         trechoRepository.save(trecho);
 
-        return new AvaliacaoResponseDto(avaliacao, TrechoResponseDto.de(trecho));
+        return new AvaliacaoResponseDto(avaliacao, TrechoResponseDto.de(trecho), substituida);
     }
 }

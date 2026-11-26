@@ -9,6 +9,7 @@ import br.com.perimetro.dto.ResumoAtividadeDto;
 import br.com.perimetro.dto.UsuarioResponseDto;
 import br.com.perimetro.entity.StatusOcorrencia;
 import br.com.perimetro.entity.Usuario;
+import br.com.perimetro.exception.AvaliacaoNaoEncontradaException;
 import br.com.perimetro.exception.SenhaInvalidaException;
 import br.com.perimetro.exception.SessaoInvalidaException;
 import br.com.perimetro.repository.AvaliacaoRepository;
@@ -82,6 +83,13 @@ public class UsuarioService {
                 Math.min(Math.max(tamanho, 1), TAMANHO_MAXIMO_PAGINA),
                 Sort.by(Sort.Direction.DESC, "criadoEm").and(Sort.by(Sort.Direction.DESC, "id")));
         return PaginaDto.de(avaliacaoRepository.findByUsuarioId(usuarioId, pedido), MinhaAvaliacaoDto::new);
+    }
+
+    @Transactional(readOnly = true)
+    public MinhaAvaliacaoDto minhaAvaliacaoDoTrecho(UUID usuarioId, UUID trechoId) {
+        return avaliacaoRepository.findByTrechoIdAndUsuarioId(trechoId, usuarioId)
+                .map(MinhaAvaliacaoDto::new)
+                .orElseThrow(() -> new AvaliacaoNaoEncontradaException("Você ainda não avaliou este trecho"));
     }
 
     @Transactional(readOnly = true)

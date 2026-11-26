@@ -4,3 +4,14 @@ export async function enviarAvaliacao(trechoId, notas) {
   const resposta = await api.post(`/trechos/${trechoId}/avaliacoes`, notas);
   return resposta.data;
 }
+
+// Devolve null quando a pessoa ainda não avaliou o trecho (404 é o caminho normal).
+export async function buscarMinhaAvaliacao(trechoId) {
+  try {
+    const resposta = await api.get(`/usuarios/me/avaliacoes/trecho/${trechoId}`);
+    return resposta.data;
+  } catch (erro) {
+    if (erro.response?.status === 404) return null;
+    throw erro;
+  }
+}
