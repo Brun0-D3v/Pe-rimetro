@@ -58,20 +58,20 @@ export default function FotoPerfil() {
       <div className="mt-5 flex flex-wrap items-center gap-4">
         <Avatar usuario={usuario} tamanho="grande" />
         <div className="flex flex-wrap gap-2">
-          <label
-            htmlFor="foto-perfil-arquivo"
-            className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-base-4 px-4 py-2.5 text-sm font-medium text-texto hover:bg-hover-surface"
-          >
-            {ocupado ? "Enviando..." : "Escolher foto"}
-          </label>
           <input
             id="foto-perfil-arquivo"
             type="file"
             accept={TIPOS_ACEITOS.join(",")}
-            className="sr-only"
+            className="peer sr-only"
             onChange={escolher}
             disabled={ocupado}
           />
+          <label
+            htmlFor="foto-perfil-arquivo"
+            className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-base-4 px-4 py-2.5 text-sm font-medium text-texto hover:bg-hover-surface peer-focus-visible:ring-2 peer-focus-visible:ring-primary-light"
+          >
+            {ocupado ? "Enviando..." : "Escolher foto"}
+          </label>
           {usuario.fotoVersao && (
             <Button type="button" variante="fantasma" onClick={remover} disabled={ocupado}>
               Remover foto
