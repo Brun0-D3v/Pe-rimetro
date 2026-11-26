@@ -115,6 +115,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(corpo);
     }
 
+    @ExceptionHandler(UltimoAdministradorException.class)
+    public ResponseEntity<ErroResponseDto> tratarUltimoAdministrador(UltimoAdministradorException excecao) {
+        ErroResponseDto corpo = new ErroResponseDto(excecao.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErroResponseDto> tratarValidacaoInvalida(MethodArgumentNotValidException excecao) {
         String mensagem = excecao.getBindingResult().getFieldErrors().stream()

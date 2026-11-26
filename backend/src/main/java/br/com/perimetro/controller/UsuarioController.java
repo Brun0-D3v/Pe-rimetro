@@ -2,6 +2,7 @@ package br.com.perimetro.controller;
 
 import br.com.perimetro.dto.AlterarSenhaRequestDto;
 import br.com.perimetro.dto.AtualizarUsuarioRequestDto;
+import br.com.perimetro.dto.ExcluirContaRequestDto;
 import br.com.perimetro.dto.MinhaAvaliacaoDto;
 import br.com.perimetro.dto.OcorrenciaResponseDto;
 import br.com.perimetro.dto.PaginaDto;
@@ -104,6 +105,12 @@ public class UsuarioController {
                 .header("X-Content-Type-Options", "nosniff")
                 .cacheControl(CacheControl.noStore())
                 .body(foto.conteudo());
+    }
+
+    @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluirMinhaConta(Authentication autenticacao, @Valid @RequestBody ExcluirContaRequestDto dto) {
+        usuarioService.excluir(idDe(autenticacao), dto);
     }
 
     @DeleteMapping("/me/foto")
