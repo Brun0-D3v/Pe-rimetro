@@ -7,10 +7,13 @@ import br.com.perimetro.entity.Perfil;
 import br.com.perimetro.entity.Regiao;
 import br.com.perimetro.entity.Trecho;
 import br.com.perimetro.repository.CategoriaOcorrenciaRepository;
+import br.com.perimetro.service.FotoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -37,6 +40,12 @@ class FotoIntegracaoTest extends IntegracaoBase {
 
     @Autowired
     private CategoriaOcorrenciaRepository categoriaRepository;
+
+    @Autowired
+    private FotoService fotoService;
+
+    @Autowired
+    private PlatformTransactionManager gerenciadorDeTransacoes;
 
     private MockMultipartFile arquivo(byte[] conteudo, String nome, String tipo) {
         return new MockMultipartFile("arquivo", nome, tipo, conteudo);
@@ -286,5 +295,34 @@ class FotoIntegracaoTest extends IntegracaoBase {
     @Test
     void fotoInexistenteRetorna404() throws Exception {
         mockMvc.perform(get("/api/v1/fotos/{id}", UUID.randomUUID())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void removerFotosNumaTransacaoDesfeitaMantemOsArquivos() throws Exception {
+        String dono = autorizacao(Perfil.CIDADAO);
+        UUID ocorrenciaId = criarOcorrencia(dono);
+        enviarFoto(ocorrenciaId, dono, PNG);
+        int antes = arquivosNoDisco().size();
+
+        new TransactionTemplate(gerenciadorDeTransacoes).executeWithoutResult(status -> {
+            fotoService.removerTodasDaOcorrencia(ocorrenciaId);
+            status.setRollbackOnly();
+        });
+
+        assertThat(fotoRepository.countByOcorrenciaId(ocorrenciaId)).isEqualTo(1);
+        assertThat(arquivosNoDisco()).hasSize(antes);
+    }
+
+    @Test
+    void excluirOcorrenciaApagaOsArquivosDepoisDoCommit() throws Exception {
+        String dono = autorizacao(Perfil.CIDADAO);
+        UUID ocorrenciaId = criarOcorrencia(dono);
+        enviarFoto(ocorrenciaId, dono, PNG);
+        int antes = arquivosNoDisco().size();
+
+        mockMvc.perform(delete("/api/v1/ocorrencias/{id}", ocorrenciaId).header("Authorization", dono))
+                .andExpect(status().isNoContent());
+
+        assertThat(arquivosNoDisco()).hasSize(antes - 1);
     }
 }

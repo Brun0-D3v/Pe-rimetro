@@ -13,6 +13,8 @@ import br.com.perimetro.exception.OcorrenciaNaoEditavelException;
 import br.com.perimetro.exception.OcorrenciaNaoEncontradaException;
 import br.com.perimetro.repository.FotoRepository;
 import br.com.perimetro.repository.OcorrenciaRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,8 @@ import java.util.UUID;
 
 @Service
 public class FotoService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(FotoService.class);
 
     public static final long TAMANHO_MAXIMO_BYTES = 5L * 1024 * 1024;
     public static final int LIMITE_FOTOS_POR_OCORRENCIA = 3;
@@ -109,6 +113,17 @@ public class FotoService {
     public void removerTodasDaOcorrencia(UUID ocorrenciaId) {
         List<Foto> fotos = fotoRepository.findByOcorrenciaId(ocorrenciaId);
         fotoRepository.deleteAll(fotos);
-        fotos.forEach(foto -> armazenamento.remover(foto.getArquivo()));
+        List<String> arquivos = fotos.stream().map(Foto::getArquivo).toList();
+        // Depois do commit: se o banco falhar, o registro e o arquivo continuam juntos.
+        AposCommit.executar(() -> arquivos.forEach(this::removerArquivoSemFalhar));
+    }
+
+    // O commit já aconteceu: uma falha aqui só deixa um arquivo órfão, nunca deve virar erro 500.
+    private void removerArquivoSemFalhar(String nome) {
+        try {
+            armazenamento.remover(nome);
+        } catch (RuntimeException e) {
+            LOGGER.warn("Não foi possível apagar o arquivo de foto {}", nome, e);
+        }
     }
 }
