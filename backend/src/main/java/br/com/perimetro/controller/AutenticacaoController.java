@@ -8,6 +8,7 @@ import br.com.perimetro.service.AutenticacaoService;
 import br.com.perimetro.service.LimitadorDeLogin;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,13 +38,15 @@ public class AutenticacaoController {
     public TokenResponseDto login(@Valid @RequestBody LoginRequestDto dto, HttpServletRequest requisicao) {
         String ip = requisicao.getRemoteAddr();
         String email = AutenticacaoService.normalizarEmail(dto.getEmail());
-        limitador.verificar(email, ip);
+        Instant reserva = limitador.tentar(email, ip);
         try {
             TokenResponseDto token = autenticacaoService.login(dto);
-            limitador.registrarSucesso(email);
+            limitador.registrarSucesso(email, ip, reserva);
             return token;
         } catch (CredenciaisInvalidasException excecao) {
-            limitador.registrarFalha(email, ip);
+            throw excecao;
+        } catch (RuntimeException excecao) {
+            limitador.desfazer(email, ip, reserva);
             throw excecao;
         }
     }

@@ -8,6 +8,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -43,7 +50,7 @@ class LimitadorDeLoginTest {
 
     private void falhar(int vezes, String email, String ip) {
         for (int i = 0; i < vezes; i++) {
-            limitador.registrarFalha(email, ip);
+            limitador.tentar(email, ip);
         }
     }
 
@@ -51,14 +58,14 @@ class LimitadorDeLoginTest {
     void quatroFalhasDoMesmoEmailAindaNaoBloqueiam() {
         falhar(4, "ana@teste.com", "10.0.0.1");
 
-        assertThatCode(() -> limitador.verificar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
+        assertThatCode(() -> limitador.tentar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
     }
 
     @Test
     void cincoFalhasDoMesmoEmailBloqueiamPorQuinzeMinutos() {
         falhar(5, "ana@teste.com", "10.0.0.1");
 
-        assertThatThrownBy(() -> limitador.verificar("ana@teste.com", "10.0.0.2"))
+        assertThatThrownBy(() -> limitador.tentar("ana@teste.com", "10.0.0.2"))
                 .isInstanceOfSatisfying(MuitasTentativasException.class, e -> {
                     assertThat(e.getSegundos()).isEqualTo(900);
                     assertThat(e.getMessage()).contains("15 minutos");
@@ -69,7 +76,7 @@ class LimitadorDeLoginTest {
     void bloqueioDeUmEmailNaoAfetaOutroEmail() {
         falhar(5, "ana@teste.com", "10.0.0.1");
 
-        assertThatCode(() -> limitador.verificar("bia@teste.com", "10.0.0.9")).doesNotThrowAnyException();
+        assertThatCode(() -> limitador.tentar("bia@teste.com", "10.0.0.9")).doesNotThrowAnyException();
     }
 
     @Test
@@ -77,26 +84,46 @@ class LimitadorDeLoginTest {
         falhar(5, "ana@teste.com", "10.0.0.1");
         relogio.avancar(Duration.ofMinutes(15));
 
-        assertThatCode(() -> limitador.verificar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
+        assertThatCode(() -> limitador.tentar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
     }
 
     @Test
     void loginComSucessoZeraAContagemDoEmail() {
         falhar(4, "ana@teste.com", "10.0.0.1");
-        limitador.registrarSucesso("ana@teste.com");
+        Instant reserva = limitador.tentar("ana@teste.com", "10.0.0.1");
+        limitador.registrarSucesso("ana@teste.com", "10.0.0.1", reserva);
         falhar(4, "ana@teste.com", "10.0.0.1");
 
-        assertThatCode(() -> limitador.verificar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
+        assertThatCode(() -> limitador.tentar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
     }
 
     @Test
     void vinteFalhasDoMesmoIpBloqueiamQualquerEmail() {
         for (int i = 0; i < 20; i++) {
-            limitador.registrarFalha("pessoa" + i + "@teste.com", "10.0.0.1");
+            limitador.tentar("pessoa" + i + "@teste.com", "10.0.0.1");
         }
 
-        assertThatThrownBy(() -> limitador.verificar("nova@teste.com", "10.0.0.1"))
+        assertThatThrownBy(() -> limitador.tentar("nova@teste.com", "10.0.0.1"))
                 .isInstanceOf(MuitasTentativasException.class);
+    }
+
+    @Test
+    void desfazerLiberaATentativaReservada() {
+        falhar(4, "ana@teste.com", "10.0.0.1");
+        Instant reserva = limitador.tentar("ana@teste.com", "10.0.0.1");
+        limitador.desfazer("ana@teste.com", "10.0.0.1", reserva);
+
+        assertThatCode(() -> limitador.tentar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void loginComSucessoNaoContaContraOIp() {
+        for (int i = 0; i < 30; i++) {
+            Instant reserva = limitador.tentar("pessoa" + i + "@teste.com", "10.0.0.1");
+            limitador.registrarSucesso("pessoa" + i + "@teste.com", "10.0.0.1", reserva);
+        }
+
+        assertThatCode(() -> limitador.tentar("nova@teste.com", "10.0.0.1")).doesNotThrowAnyException();
     }
 
     @Test
@@ -104,6 +131,50 @@ class LimitadorDeLoginTest {
         falhar(5, "ana@teste.com", "10.0.0.1");
         limitador.reiniciar();
 
-        assertThatCode(() -> limitador.verificar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
+        assertThatCode(() -> limitador.tentar("ana@teste.com", "10.0.0.1")).doesNotThrowAnyException();
+    }
+
+    /** Simula o fluxo do controller (reserva a tentativa e autentica devagar) em N threads. */
+    private int passaramSimultaneamente(int threads, java.util.function.IntFunction<String> emails,
+                                        java.util.function.IntFunction<String> ips) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch largada = new CountDownLatch(1);
+        AtomicInteger passaram = new AtomicInteger();
+        List<Future<?>> futuros = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            String email = emails.apply(i);
+            String ip = ips.apply(i);
+            futuros.add(pool.submit(() -> {
+                largada.await();
+                try {
+                    limitador.tentar(email, ip);
+                    Thread.sleep(50);
+                    passaram.incrementAndGet();
+                } catch (MuitasTentativasException bloqueado) {
+                    // barrado pelo limite
+                }
+                return null;
+            }));
+        }
+        largada.countDown();
+        for (Future<?> futuro : futuros) {
+            futuro.get();
+        }
+        pool.shutdown();
+        return passaram.get();
+    }
+
+    @Test
+    void rajadaSimultaneaDoMesmoEmailDeixaPassarSoOMaximo() throws Exception {
+        int passaram = passaramSimultaneamente(100, i -> "ana@teste.com", i -> "10.0.1." + i);
+
+        assertThat(passaram).isEqualTo(LimitadorDeLogin.MAXIMO_POR_EMAIL);
+    }
+
+    @Test
+    void rajadaSimultaneaDoMesmoIpDeixaPassarSoOMaximo() throws Exception {
+        int passaram = passaramSimultaneamente(100, i -> "pessoa" + i + "@teste.com", i -> "10.0.0.1");
+
+        assertThat(passaram).isEqualTo(LimitadorDeLogin.MAXIMO_POR_IP);
     }
 }

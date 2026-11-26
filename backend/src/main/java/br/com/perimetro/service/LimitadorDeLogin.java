@@ -9,12 +9,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Limita falhas de login: 5 por e-mail e 20 por IP a cada 15 minutos. Fica em memória (uma
- * instância só) e zera ao reiniciar o servidor.
+ * Limita tentativas de login: 5 por e-mail e 20 por IP a cada 15 minutos. Fica em memória (uma
+ * instância só) e zera ao reiniciar o servidor. Todo o estado é protegido por um único lock.
  */
 @Component
 public class LimitadorDeLogin {
@@ -25,7 +25,7 @@ public class LimitadorDeLogin {
     private static final int LIMITE_DE_CHAVES = 10_000;
 
     private final Clock relogio;
-    private final Map<String, Deque<Instant>> falhas = new ConcurrentHashMap<>();
+    private final Map<String, Deque<Instant>> falhas = new HashMap<>();
 
     @Autowired
     public LimitadorDeLogin() {
@@ -36,54 +36,78 @@ public class LimitadorDeLogin {
         this.relogio = relogio;
     }
 
-    public void verificar(String email, String ip) {
+    /**
+     * Verifica o limite e já reserva a tentativa, tudo sob o mesmo lock, para que requisições
+     * simultâneas não passem todas antes de a primeira falha ser registrada. Devolve o instante
+     * da reserva, usado depois para desfazê-la ou liberá-la.
+     */
+    public synchronized Instant tentar(String email, String ip) {
+        Instant agora = relogio.instant();
+        if (falhas.size() > LIMITE_DE_CHAVES) {
+            descartarChavesVencidas(agora);
+        }
+        Deque<Instant> filaEmail = falhas.computeIfAbsent(chaveEmail(email), k -> new ArrayDeque<>());
+        Deque<Instant> filaIp = falhas.computeIfAbsent(chaveIp(ip), k -> new ArrayDeque<>());
+        descartarVencidas(filaEmail, agora);
+        descartarVencidas(filaIp, agora);
         long espera = Math.max(
-                esperaEmSegundos("email:" + email, MAXIMO_POR_EMAIL),
-                esperaEmSegundos("ip:" + ip, MAXIMO_POR_IP));
+                esperaEmSegundos(filaEmail, MAXIMO_POR_EMAIL, agora),
+                esperaEmSegundos(filaIp, MAXIMO_POR_IP, agora));
         if (espera > 0) {
+            removerSeVazia(chaveEmail(email), filaEmail);
+            removerSeVazia(chaveIp(ip), filaIp);
             throw new MuitasTentativasException(espera);
         }
+        filaEmail.addLast(agora);
+        filaIp.addLast(agora);
+        return agora;
     }
 
-    public void registrarFalha(String email, String ip) {
-        if (falhas.size() > LIMITE_DE_CHAVES) {
-            descartarChavesVencidas();
-        }
-        Instant agora = relogio.instant();
-        adicionar("email:" + email, agora);
-        adicionar("ip:" + ip, agora);
+    /** Login com sucesso: zera o e-mail e não conta a tentativa contra o IP. */
+    public synchronized void registrarSucesso(String email, String ip, Instant reserva) {
+        falhas.remove(chaveEmail(email));
+        desfazerReserva(chaveIp(ip), reserva);
     }
 
-    public void registrarSucesso(String email) {
-        falhas.remove("email:" + email);
+    /** Falha que não é de credenciais (erro interno, por exemplo): a tentativa não conta. */
+    public synchronized void desfazer(String email, String ip, Instant reserva) {
+        desfazerReserva(chaveEmail(email), reserva);
+        desfazerReserva(chaveIp(ip), reserva);
     }
 
     /** Usado pelos testes de integração para isolar um teste do outro. */
-    public void reiniciar() {
+    public synchronized void reiniciar() {
         falhas.clear();
     }
 
-    private void adicionar(String chave, Instant agora) {
-        Deque<Instant> fila = falhas.computeIfAbsent(chave, k -> new ArrayDeque<>());
-        synchronized (fila) {
-            fila.addLast(agora);
+    private static String chaveEmail(String email) {
+        return "email:" + email;
+    }
+
+    private static String chaveIp(String ip) {
+        return "ip:" + ip;
+    }
+
+    private void desfazerReserva(String chave, Instant reserva) {
+        Deque<Instant> fila = falhas.get(chave);
+        if (fila != null) {
+            fila.removeLastOccurrence(reserva);
+            removerSeVazia(chave, fila);
         }
     }
 
-    private long esperaEmSegundos(String chave, int maximo) {
-        Deque<Instant> fila = falhas.get(chave);
-        if (fila == null) {
+    private void removerSeVazia(String chave, Deque<Instant> fila) {
+        if (fila.isEmpty()) {
+            falhas.remove(chave, fila);
+        }
+    }
+
+    private long esperaEmSegundos(Deque<Instant> fila, int maximo, Instant agora) {
+        if (fila.size() < maximo) {
             return 0;
         }
-        Instant agora = relogio.instant();
-        synchronized (fila) {
-            descartarVencidas(fila, agora);
-            if (fila.size() < maximo) {
-                return 0;
-            }
-            Instant libera = fila.peekFirst().plus(JANELA);
-            return Math.max(1, Duration.between(agora, libera).toSeconds());
-        }
+        Instant libera = fila.peekFirst().plus(JANELA);
+        return Math.max(1, Duration.between(agora, libera).toSeconds());
     }
 
     private void descartarVencidas(Deque<Instant> fila, Instant agora) {
@@ -92,13 +116,10 @@ public class LimitadorDeLogin {
         }
     }
 
-    private void descartarChavesVencidas() {
-        Instant agora = relogio.instant();
+    private void descartarChavesVencidas(Instant agora) {
         falhas.entrySet().removeIf(entrada -> {
-            synchronized (entrada.getValue()) {
-                descartarVencidas(entrada.getValue(), agora);
-                return entrada.getValue().isEmpty();
-            }
+            descartarVencidas(entrada.getValue(), agora);
+            return entrada.getValue().isEmpty();
         });
     }
 }
