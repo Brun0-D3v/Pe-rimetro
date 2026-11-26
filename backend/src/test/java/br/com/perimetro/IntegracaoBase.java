@@ -24,7 +24,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -36,9 +38,27 @@ public abstract class IntegracaoBase {
 
     private static Path criarPastaTemporaria() {
         try {
-            return Files.createTempDirectory("perimetro-upload");
+            Path pasta = Files.createTempDirectory("perimetro-upload");
+            // O contexto do Spring é reaproveitado entre classes de teste, então a pasta só pode
+            // sumir quando a JVM dos testes termina.
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> apagarRecursivamente(pasta)));
+            return pasta;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void apagarRecursivamente(Path pasta) {
+        try (Stream<Path> caminhos = Files.walk(pasta)) {
+            caminhos.sorted(Comparator.reverseOrder()).forEach(caminho -> {
+                try {
+                    Files.deleteIfExists(caminho);
+                } catch (IOException ignorada) {
+                    // Melhor esforço: um arquivo preso não deve quebrar o fim dos testes.
+                }
+            });
+        } catch (IOException ignorada) {
+            // Idem.
         }
     }
 
