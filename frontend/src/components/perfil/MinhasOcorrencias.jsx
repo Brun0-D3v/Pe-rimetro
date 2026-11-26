@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MAX_DESCRICAO } from "../../config/ocorrenciaConfig";
 import { useCategorias } from "../../hooks/useCategorias";
@@ -48,6 +48,11 @@ function FormularioEdicao({ ocorrencia, aoSalvar, aoCancelar }) {
   const [erro, setErro] = useState(null);
   const idCategoria = `edicao-categoria-${ocorrencia.id}`;
   const idDescricao = `edicao-descricao-${ocorrencia.id}`;
+  const refCategoria = useRef(null);
+
+  useEffect(() => {
+    refCategoria.current?.focus();
+  }, []);
 
   async function salvar(evento) {
     evento.preventDefault();
@@ -66,13 +71,21 @@ function FormularioEdicao({ ocorrencia, aoSalvar, aoCancelar }) {
   }
 
   return (
-    <form onSubmit={salvar} className="mt-3 flex flex-col gap-3">
+    <form
+      onSubmit={salvar}
+      aria-label={`Editar ocorrência em ${ocorrencia.trechoNome}`}
+      onKeyDown={(evento) => {
+        if (evento.key === "Escape" && !salvando) aoCancelar();
+      }}
+      className="mt-3 flex flex-col gap-3"
+    >
       <div className="flex flex-col gap-1">
         <label htmlFor={idCategoria} className={classeRotulo}>
           Categoria
         </label>
         <select
           id={idCategoria}
+          ref={refCategoria}
           value={categoriaId}
           onChange={(e) => setCategoriaId(e.target.value)}
           className={classeCampo}
@@ -122,6 +135,26 @@ function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
   const [excluindo, setExcluindo] = useState(false);
   const [erro, setErro] = useState(null);
   const visivel = ocorrencia.status === "VISIVEL";
+  const refBotaoEditar = useRef(null);
+  const refBotaoExcluir = useRef(null);
+  const refCancelarExclusao = useRef(null);
+  // Botão que abriu a edição/confirmação: recebe o foco de volta quando ela fecha.
+  const focoAoVoltar = useRef(null);
+  const idPergunta = `excluir-pergunta-${ocorrencia.id}`;
+
+  function abrir(novoModo, origem) {
+    focoAoVoltar.current = origem;
+    setModo(novoModo);
+  }
+
+  useEffect(() => {
+    if (modo === "confirmar") {
+      refCancelarExclusao.current?.focus();
+    } else if (modo === "ver" && focoAoVoltar.current) {
+      focoAoVoltar.current.current?.focus();
+      focoAoVoltar.current = null;
+    }
+  }, [modo]);
 
   async function confirmarExclusao() {
     setExcluindo(true);
@@ -170,13 +203,26 @@ function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
       )}
 
       {modo === "confirmar" && (
-        <div className="mt-3 rounded-lg bg-base-2 p-3 text-sm text-texto">
-          <p>Excluir esta ocorrência? Essa ação não pode ser desfeita.</p>
+        <div
+          role="group"
+          aria-labelledby={idPergunta}
+          onKeyDown={(evento) => {
+            if (evento.key === "Escape" && !excluindo) setModo("ver");
+          }}
+          className="mt-3 rounded-lg bg-base-2 p-3 text-sm text-texto"
+        >
+          <p id={idPergunta}>Excluir esta ocorrência? Essa ação não pode ser desfeita.</p>
           <div className="mt-2 flex gap-2">
             <Button type="button" onClick={confirmarExclusao} disabled={excluindo}>
               {excluindo ? "Excluindo..." : "Confirmar exclusão"}
             </Button>
-            <Button type="button" variante="secundario" onClick={() => setModo("ver")} disabled={excluindo}>
+            <Button
+              type="button"
+              variante="secundario"
+              ref={refCancelarExclusao}
+              onClick={() => setModo("ver")}
+              disabled={excluindo}
+            >
               Cancelar
             </Button>
           </div>
@@ -198,10 +244,10 @@ function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
         </Link>
         {visivel && modo === "ver" && (
           <div className="flex gap-2">
-            <Button type="button" variante="fantasma" onClick={() => setModo("editar")}>
+            <Button type="button" variante="fantasma" ref={refBotaoEditar} onClick={() => abrir("editar", refBotaoEditar)}>
               Editar
             </Button>
-            <Button type="button" variante="fantasma" onClick={() => setModo("confirmar")}>
+            <Button type="button" variante="fantasma" ref={refBotaoExcluir} onClick={() => abrir("confirmar", refBotaoExcluir)}>
               Excluir
             </Button>
           </div>

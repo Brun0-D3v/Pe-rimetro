@@ -7,6 +7,7 @@ import br.com.perimetro.entity.AtivoInativo;
 import br.com.perimetro.entity.Regiao;
 import br.com.perimetro.entity.Trecho;
 import br.com.perimetro.exception.RegiaoNaoEncontradaException;
+import br.com.perimetro.exception.SessaoInvalidaException;
 import br.com.perimetro.exception.TrechoNaoEncontradoException;
 import br.com.perimetro.repository.RegiaoRepository;
 import br.com.perimetro.repository.TrechoRepository;
@@ -19,6 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -39,7 +41,7 @@ class TrechoServiceTest {
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(regiaoRepository.findById(regiaoId)).thenReturn(Optional.of(regiao));
         when(trechoRepository.save(any(Trecho.class))).thenAnswer(chamada -> chamada.getArgument(0));
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         TrechoResponseDto resultado = service.criar(new TrechoRequestDto(
                 "Rua das Flores", GEOMETRIA_EXEMPLO, -23.55, -46.63, regiaoId, null), UUID.randomUUID());
@@ -55,7 +57,7 @@ class TrechoServiceTest {
         TrechoRepository trechoRepository = mock(TrechoRepository.class);
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(regiaoRepository.findById(regiaoId)).thenReturn(Optional.empty());
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         assertThatThrownBy(() -> service.criar(new TrechoRequestDto(
                 "Rua das Flores", GEOMETRIA_EXEMPLO, -23.55, -46.63, regiaoId, null), UUID.randomUUID()))
@@ -70,7 +72,7 @@ class TrechoServiceTest {
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(trechoRepository.findByRegiaoId(regiaoId)).thenReturn(
                 List.of(new Trecho("Rua A", GEOMETRIA_EXEMPLO, -23.55, -46.63, AtivoInativo.ATIVO, regiao)));
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         List<TrechoResponseDto> resultado = service.listar(regiaoId);
 
@@ -86,7 +88,7 @@ class TrechoServiceTest {
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(trechoRepository.findAll()).thenReturn(
                 List.of(new Trecho("Rua A", GEOMETRIA_EXEMPLO, -23.55, -46.63, AtivoInativo.ATIVO, regiao)));
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         List<TrechoResponseDto> resultado = service.listar(null);
 
@@ -100,7 +102,7 @@ class TrechoServiceTest {
         TrechoRepository trechoRepository = mock(TrechoRepository.class);
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(trechoRepository.findById(id)).thenReturn(Optional.empty());
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         assertThatThrownBy(() -> service.buscarPorId(id))
                 .isInstanceOf(TrechoNaoEncontradoException.class);
@@ -114,7 +116,7 @@ class TrechoServiceTest {
         TrechoRepository trechoRepository = mock(TrechoRepository.class);
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(trechoRepository.findById(id)).thenReturn(Optional.of(trecho));
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         TrechoResponseDto resultado = service.buscarPorId(id);
 
@@ -132,7 +134,7 @@ class TrechoServiceTest {
         when(trechoRepository.findById(id)).thenReturn(Optional.of(trecho));
         when(regiaoRepository.findById(regiaoId)).thenReturn(Optional.of(regiao));
         when(trechoRepository.save(any(Trecho.class))).thenAnswer(chamada -> chamada.getArgument(0));
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         TrechoResponseDto resultado = service.atualizar(id, new TrechoRequestDto(
                 "Rua das Flores Atualizada", GEOMETRIA_EXEMPLO, -23.56, -46.64, regiaoId, AtivoInativo.INATIVO));
@@ -151,7 +153,7 @@ class TrechoServiceTest {
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(trechoRepository.findById(id)).thenReturn(Optional.of(trecho));
         when(regiaoRepository.findById(regiaoId)).thenReturn(Optional.empty());
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         assertThatThrownBy(() -> service.atualizar(id, new TrechoRequestDto(
                 "Rua das Flores", GEOMETRIA_EXEMPLO, -23.55, -46.63, regiaoId, null)))
@@ -164,7 +166,7 @@ class TrechoServiceTest {
         TrechoRepository trechoRepository = mock(TrechoRepository.class);
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(trechoRepository.existsById(id)).thenReturn(false);
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         assertThatThrownBy(() -> service.deletar(id))
                 .isInstanceOf(TrechoNaoEncontradoException.class);
@@ -176,10 +178,29 @@ class TrechoServiceTest {
         TrechoRepository trechoRepository = mock(TrechoRepository.class);
         RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
         when(trechoRepository.existsById(id)).thenReturn(true);
-        TrechoService service = new TrechoService(trechoRepository, regiaoRepository);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, mock(SessaoUsuario.class));
 
         service.deletar(id);
 
         verify(trechoRepository).deleteById(id);
+    }
+
+    private static TrechoRequestDto requisicaoValida() {
+        return new TrechoRequestDto("Rua das Flores", GEOMETRIA_EXEMPLO, -23.55, -46.63, UUID.randomUUID(), null);
+    }
+
+    @Test
+    void usuarioQueNaoExisteMaisNaoCriaTrecho() {
+        TrechoRepository trechoRepository = mock(TrechoRepository.class);
+        RegiaoRepository regiaoRepository = mock(RegiaoRepository.class);
+        SessaoUsuario sessao = mock(SessaoUsuario.class);
+        UUID usuarioId = UUID.randomUUID();
+        doThrow(new SessaoInvalidaException("Sessão inválida: usuário não existe mais"))
+                .when(sessao).exigirUsuarioExistente(usuarioId);
+        TrechoService service = new TrechoService(trechoRepository, regiaoRepository, sessao);
+
+        assertThatThrownBy(() -> service.criar(requisicaoValida(), usuarioId))
+                .isInstanceOf(SessaoInvalidaException.class);
+        verify(trechoRepository, never()).save(any());
     }
 }

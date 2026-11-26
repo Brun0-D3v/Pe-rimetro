@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editarOcorrencia, excluirOcorrencia } from "../../services/ocorrenciaService";
@@ -193,5 +193,36 @@ describe("MinhasOcorrencias", () => {
     const select = screen.getByLabelText("Categoria");
     expect(select.value).toBe(CAT_BURACO);
     expect(select.options).toHaveLength(1);
+  });
+
+  it("ao pedir exclusão o foco vai para Cancelar e Esc devolve o foco ao botão Excluir", async () => {
+    buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
+    montar();
+    await screen.findByText("Rua da Aurora");
+
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+
+    const grupo = screen.getByRole("group", { name: /Excluir esta ocorrência/ });
+    expect(document.activeElement).toBe(within(grupo).getByRole("button", { name: "Cancelar" }));
+
+    fireEvent.keyDown(grupo, { key: "Escape" });
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Excluir" })));
+    expect(excluirOcorrencia).not.toHaveBeenCalled();
+  });
+
+  it("editar foca a categoria e Esc devolve o foco ao botão Editar", async () => {
+    buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
+    montar();
+    await screen.findByText("Rua da Aurora");
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+
+    expect(document.activeElement).toBe(screen.getByLabelText("Categoria"));
+    expect(screen.getByRole("form", { name: "Editar ocorrência em Rua da Aurora" })).toBeTruthy();
+
+    fireEvent.keyDown(screen.getByLabelText("Categoria"), { key: "Escape" });
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Editar" })));
   });
 });

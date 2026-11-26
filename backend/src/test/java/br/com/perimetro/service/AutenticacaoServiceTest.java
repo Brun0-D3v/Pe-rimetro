@@ -36,7 +36,7 @@ class AutenticacaoServiceTest {
 
     private TokenResponseDto tokenFalso() {
         return new TokenResponseDto("token", Instant.now(),
-                new UsuarioResponseDto(UUID.randomUUID(), "Ana", "ana@exemplo.com", Perfil.CIDADAO));
+                new UsuarioResponseDto(UUID.randomUUID(), "Ana", "ana@exemplo.com", Perfil.CIDADAO, null, null));
     }
 
     @Test

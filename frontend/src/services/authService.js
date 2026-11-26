@@ -5,8 +5,8 @@ export async function registrar({ nome, email, senha }) {
   return resposta.data;
 }
 
-export async function atualizarPerfil({ nome }) {
-  const resposta = await api.put("/usuarios/me", { nome });
+export async function atualizarPerfil({ nome, regiaoAtuacao }) {
+  const resposta = await api.put("/usuarios/me", { nome, regiaoAtuacao });
   return resposta.data;
 }
 

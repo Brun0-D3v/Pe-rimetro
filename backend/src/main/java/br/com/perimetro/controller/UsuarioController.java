@@ -2,24 +2,34 @@ package br.com.perimetro.controller;
 
 import br.com.perimetro.dto.AlterarSenhaRequestDto;
 import br.com.perimetro.dto.AtualizarUsuarioRequestDto;
+import br.com.perimetro.dto.ExcluirContaRequestDto;
 import br.com.perimetro.dto.MinhaAvaliacaoDto;
 import br.com.perimetro.dto.OcorrenciaResponseDto;
 import br.com.perimetro.dto.PaginaDto;
 import br.com.perimetro.dto.ResumoAtividadeDto;
 import br.com.perimetro.dto.UsuarioResponseDto;
 import br.com.perimetro.entity.StatusOcorrencia;
+import br.com.perimetro.service.FotoPerfilService;
+import br.com.perimetro.service.FotoPerfilService.FotoPerfil;
 import br.com.perimetro.service.UsuarioService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
@@ -28,9 +38,11 @@ import java.util.UUID;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final FotoPerfilService fotoPerfilService;
 
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService, FotoPerfilService fotoPerfilService) {
         this.usuarioService = usuarioService;
+        this.fotoPerfilService = fotoPerfilService;
     }
 
     private static UUID idDe(Authentication autenticacao) {
@@ -77,5 +89,33 @@ public class UsuarioController {
     @GetMapping("/me/resumo")
     public ResumoAtividadeDto meuResumo(Authentication autenticacao) {
         return usuarioService.resumo(idDe(autenticacao));
+    }
+
+    @PostMapping(value = "/me/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UsuarioResponseDto enviarMinhaFoto(Authentication autenticacao,
+                                              @RequestParam("arquivo") MultipartFile arquivo) {
+        return fotoPerfilService.enviar(idDe(autenticacao), arquivo);
+    }
+
+    @GetMapping("/me/foto")
+    public ResponseEntity<Resource> minhaFoto(Authentication autenticacao) {
+        FotoPerfil foto = fotoPerfilService.carregarFoto(idDe(autenticacao));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(foto.tipoConteudo()))
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.noStore())
+                .body(foto.conteudo());
+    }
+
+    @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluirMinhaConta(Authentication autenticacao, @Valid @RequestBody ExcluirContaRequestDto dto) {
+        usuarioService.excluir(idDe(autenticacao), dto);
+    }
+
+    @DeleteMapping("/me/foto")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removerMinhaFoto(Authentication autenticacao) {
+        fotoPerfilService.remover(idDe(autenticacao));
     }
 }

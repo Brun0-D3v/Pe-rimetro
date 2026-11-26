@@ -15,7 +15,6 @@ import br.com.perimetro.exception.AcessoNegadoException;
 import br.com.perimetro.exception.CategoriaNaoEncontradaException;
 import br.com.perimetro.exception.OcorrenciaNaoEditavelException;
 import br.com.perimetro.exception.OcorrenciaNaoEncontradaException;
-import br.com.perimetro.exception.SessaoInvalidaException;
 import br.com.perimetro.exception.TrechoInativoException;
 import br.com.perimetro.exception.TrechoNaoEncontradoException;
 import br.com.perimetro.repository.CategoriaOcorrenciaRepository;
@@ -47,23 +46,24 @@ public class OcorrenciaService {
     private final UsuarioRepository usuarioRepository;
     private final CategoriaOcorrenciaRepository categoriaRepository;
     private final FotoService fotoService;
+    private final SessaoUsuario sessaoUsuario;
 
     public OcorrenciaService(OcorrenciaRepository ocorrenciaRepository, FotoRepository fotoRepository,
                              TrechoRepository trechoRepository, UsuarioRepository usuarioRepository,
-                             CategoriaOcorrenciaRepository categoriaRepository, FotoService fotoService) {
+                             CategoriaOcorrenciaRepository categoriaRepository, FotoService fotoService,
+                             SessaoUsuario sessaoUsuario) {
         this.ocorrenciaRepository = ocorrenciaRepository;
         this.fotoRepository = fotoRepository;
         this.trechoRepository = trechoRepository;
         this.usuarioRepository = usuarioRepository;
         this.categoriaRepository = categoriaRepository;
         this.fotoService = fotoService;
+        this.sessaoUsuario = sessaoUsuario;
     }
 
     @Transactional
     public OcorrenciaResponseDto criar(UUID trechoId, OcorrenciaRequestDto dto, UUID usuarioId) {
-        if (!usuarioRepository.existsById(usuarioId)) {
-            throw new SessaoInvalidaException("Sessão inválida: usuário não existe mais");
-        }
+        sessaoUsuario.exigirUsuarioExistente(usuarioId);
         Trecho trecho = trechoRepository.findById(trechoId)
                 .orElseThrow(() -> new TrechoNaoEncontradoException("Trecho não encontrado: " + trechoId));
         if (trecho.getStatus() == AtivoInativo.INATIVO) {
@@ -124,6 +124,7 @@ public class OcorrenciaService {
 
     @Transactional
     public OcorrenciaResponseDto alterarStatus(UUID id, StatusOcorrencia novo, UUID adminId) {
+        sessaoUsuario.exigirUsuarioExistente(adminId);
         Ocorrencia ocorrencia = ocorrenciaRepository.findById(id)
                 .orElseThrow(() -> new OcorrenciaNaoEncontradaException("Ocorrência não encontrada: " + id));
         Ocorrencia salva = ocorrencia;
@@ -150,7 +151,8 @@ public class OcorrenciaService {
     }
 
     private Ocorrencia carregarDoDono(UUID id, UUID usuarioId) {
-        Ocorrencia ocorrencia = ocorrenciaRepository.findById(id)
+        // Trava pessimista: serializa com FotoService.enviar e evita arquivo órfão em exclusão concorrente.
+        Ocorrencia ocorrencia = ocorrenciaRepository.buscarParaAtualizacao(id)
                 .orElseThrow(() -> new OcorrenciaNaoEncontradaException("Ocorrência não encontrada: " + id));
         if (!usuarioId.equals(ocorrencia.getUsuarioId())) {
             throw new AcessoNegadoException("Apenas o autor pode alterar a ocorrência");

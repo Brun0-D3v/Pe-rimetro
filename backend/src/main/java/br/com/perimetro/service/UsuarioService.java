@@ -2,16 +2,19 @@ package br.com.perimetro.service;
 
 import br.com.perimetro.dto.AlterarSenhaRequestDto;
 import br.com.perimetro.dto.AtualizarUsuarioRequestDto;
+import br.com.perimetro.dto.ExcluirContaRequestDto;
 import br.com.perimetro.dto.MinhaAvaliacaoDto;
 import br.com.perimetro.dto.OcorrenciaResponseDto;
 import br.com.perimetro.dto.PaginaDto;
 import br.com.perimetro.dto.ResumoAtividadeDto;
 import br.com.perimetro.dto.UsuarioResponseDto;
+import br.com.perimetro.entity.Perfil;
 import br.com.perimetro.entity.StatusOcorrencia;
 import br.com.perimetro.entity.Usuario;
 import br.com.perimetro.exception.AvaliacaoNaoEncontradaException;
 import br.com.perimetro.exception.SenhaInvalidaException;
 import br.com.perimetro.exception.SessaoInvalidaException;
+import br.com.perimetro.exception.UltimoAdministradorException;
 import br.com.perimetro.repository.AvaliacaoRepository;
 import br.com.perimetro.repository.OcorrenciaRepository;
 import br.com.perimetro.repository.UsuarioRepository;
@@ -34,15 +37,35 @@ public class UsuarioService {
     private final OcorrenciaService ocorrenciaService;
 
     private final PasswordEncoder passwordEncoder;
+    private final FotoPerfilService fotoPerfilService;
 
     public UsuarioService(UsuarioRepository usuarioRepository, AvaliacaoRepository avaliacaoRepository,
                           OcorrenciaRepository ocorrenciaRepository, OcorrenciaService ocorrenciaService,
-                          PasswordEncoder passwordEncoder) {
+                          PasswordEncoder passwordEncoder, FotoPerfilService fotoPerfilService) {
         this.usuarioRepository = usuarioRepository;
         this.avaliacaoRepository = avaliacaoRepository;
         this.ocorrenciaRepository = ocorrenciaRepository;
         this.ocorrenciaService = ocorrenciaService;
         this.passwordEncoder = passwordEncoder;
+        this.fotoPerfilService = fotoPerfilService;
+    }
+
+    /**
+     * Exclui a conta (D12): as contribuições ficam sem autor pelas FKs ON DELETE SET NULL, o índice dos
+     * trechos não muda e a foto de perfil é apagada depois do commit. O último administrador não sai.
+     */
+    @Transactional
+    public void excluir(UUID id, ExcluirContaRequestDto dto) {
+        Usuario usuario = carregar(id);
+        if (!passwordEncoder.matches(dto.senha(), usuario.getSenhaHash())) {
+            throw new SenhaInvalidaException("Senha incorreta");
+        }
+        if (usuario.getPerfil() == Perfil.ADMINISTRADOR
+                && usuarioRepository.countByPerfil(Perfil.ADMINISTRADOR) <= 1) {
+            throw new UltimoAdministradorException("O único administrador não pode excluir a própria conta");
+        }
+        fotoPerfilService.descartarArquivoDe(usuario);
+        usuarioRepository.delete(usuario);
     }
 
     /**
@@ -67,12 +90,21 @@ public class UsuarioService {
         return UsuarioResponseDto.de(carregar(id));
     }
 
-    /** Só o nome pode ser alterado; e-mail e perfil nunca vêm do corpo da requisição. */
+    /** Nome e região de atuação; e-mail e perfil nunca vêm do corpo da requisição. */
     @Transactional
     public UsuarioResponseDto atualizar(UUID id, AtualizarUsuarioRequestDto dto) {
         Usuario usuario = carregar(id);
         usuario.setNome(dto.getNome().trim());
+        usuario.setRegiaoAtuacao(textoOuNulo(dto.getRegiaoAtuacao()));
         return UsuarioResponseDto.de(usuarioRepository.save(usuario));
+    }
+
+    private static String textoOuNulo(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        String limpo = texto.trim();
+        return limpo.isEmpty() ? null : limpo;
     }
 
     /** Histórico das avaliações do próprio usuário, mais recentes primeiro. */

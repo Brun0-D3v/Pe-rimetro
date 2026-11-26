@@ -43,8 +43,34 @@ describe("DadosConta", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Perfil atualizado."));
-    expect(atualizarPerfil).toHaveBeenCalledWith({ nome: "Ana Maria" });
+    expect(atualizarPerfil).toHaveBeenCalledWith({ nome: "Ana Maria", regiaoAtuacao: null });
     expect(atualizarUsuario).toHaveBeenCalledWith({ ...ana, nome: "Ana Maria" });
+  });
+
+  it("mostra e salva a região de atuação sem espaços", async () => {
+    useAuth.mockReturnValue({ usuario: { ...ana, regiaoAtuacao: "Boa Vista" }, atualizarUsuario });
+    atualizarPerfil.mockResolvedValue({ ...ana, regiaoAtuacao: "Casa Amarela" });
+    render(<DadosConta />);
+
+    const campo = screen.getByLabelText("Região de atuação (opcional)");
+    expect(campo.value).toBe("Boa Vista");
+
+    fireEvent.change(campo, { target: { value: "  Casa Amarela " } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(atualizarPerfil).toHaveBeenCalledWith({ nome: "Ana", regiaoAtuacao: "Casa Amarela" }));
+    expect(atualizarUsuario).toHaveBeenCalledWith({ ...ana, regiaoAtuacao: "Casa Amarela" });
+  });
+
+  it("apagar a região envia nulo", async () => {
+    useAuth.mockReturnValue({ usuario: { ...ana, regiaoAtuacao: "Boa Vista" }, atualizarUsuario });
+    atualizarPerfil.mockResolvedValue({ ...ana, regiaoAtuacao: null });
+    render(<DadosConta />);
+
+    fireEvent.change(screen.getByLabelText("Região de atuação (opcional)"), { target: { value: "  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(atualizarPerfil).toHaveBeenCalledWith({ nome: "Ana", regiaoAtuacao: null }));
   });
 
   it("não chama o servidor com nome curto demais", () => {

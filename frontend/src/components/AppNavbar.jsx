@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
-import { AlertTriangle, ClipboardCheck, Home, LayoutDashboard, LogIn, LogOut, Map, ShieldCheck, User } from "lucide-react";
+import { AlertTriangle, ClipboardCheck, Home, LayoutDashboard, LogIn, LogOut, Map, ShieldCheck } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import Avatar from "./perfil/Avatar";
 
 const links = [
   { to: "/app", label: "Mapa", icon: Map, end: true },
@@ -55,7 +56,7 @@ export default function AppNavbar() {
         {autenticado ? (
           <>
             <NavLink to="/app/perfil" className={itemClasse} title={`Meu perfil (${usuario?.email})`}>
-              <User size={18} className="shrink-0" />
+              <Avatar usuario={usuario} />
               <span className="hidden max-w-32 truncate lg:inline">{primeiroNome}</span>
             </NavLink>
             <button

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -83,6 +84,45 @@ class UsuarioIntegracaoTest extends IntegracaoBase {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome":"  "}"""))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void putSalvaARegiaoDeAtuacaoSemEspacosEGetDevolve() throws Exception {
+        Usuario ana = criar(Perfil.CIDADAO);
+
+        mockMvc.perform(put("/api/v1/usuarios/me").header("Authorization", bearer(ana))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Ana\",\"regiaoAtuacao\":\"  Boa Vista, Recife \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.regiaoAtuacao").value("Boa Vista, Recife"));
+
+        mockMvc.perform(get("/api/v1/usuarios/me").header("Authorization", bearer(ana)))
+                .andExpect(jsonPath("$.regiaoAtuacao").value("Boa Vista, Recife"));
+    }
+
+    @Test
+    void putSemRegiaoOuEmBrancoLimpaARegiao() throws Exception {
+        Usuario ana = criar(Perfil.CIDADAO);
+        ana.setRegiaoAtuacao("Boa Vista");
+        usuarioRepository.save(ana);
+
+        mockMvc.perform(put("/api/v1/usuarios/me").header("Authorization", bearer(ana))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Ana\",\"regiaoAtuacao\":\"   \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.regiaoAtuacao").value(nullValue()));
+
+        assertThat(usuarioRepository.findById(ana.getId()).orElseThrow().getRegiaoAtuacao()).isNull();
+    }
+
+    @Test
+    void putComRegiaoAcimaDe120CaracteresRetorna400() throws Exception {
+        Usuario ana = criar(Perfil.CIDADAO);
+
+        mockMvc.perform(put("/api/v1/usuarios/me").header("Authorization", bearer(ana))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Ana\",\"regiaoAtuacao\":\"" + "a".repeat(121) + "\"}"))
                 .andExpect(status().isBadRequest());
     }
 }

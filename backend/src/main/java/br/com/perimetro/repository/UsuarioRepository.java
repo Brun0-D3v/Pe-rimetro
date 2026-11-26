@@ -1,5 +1,6 @@
 package br.com.perimetro.repository;
 
+import br.com.perimetro.entity.Perfil;
 import br.com.perimetro.entity.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -11,4 +12,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     Optional<Usuario> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    long countByPerfil(Perfil perfil);
 }

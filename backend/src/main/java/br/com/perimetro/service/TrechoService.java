@@ -20,10 +20,13 @@ public class TrechoService {
 
     private final TrechoRepository trechoRepository;
     private final RegiaoRepository regiaoRepository;
+    private final SessaoUsuario sessaoUsuario;
 
-    public TrechoService(TrechoRepository trechoRepository, RegiaoRepository regiaoRepository) {
+    public TrechoService(TrechoRepository trechoRepository, RegiaoRepository regiaoRepository,
+                         SessaoUsuario sessaoUsuario) {
         this.trechoRepository = trechoRepository;
         this.regiaoRepository = regiaoRepository;
+        this.sessaoUsuario = sessaoUsuario;
     }
 
     @Transactional(readOnly = true)
@@ -41,6 +44,7 @@ public class TrechoService {
 
     @Transactional
     public TrechoResponseDto criar(TrechoRequestDto dto, UUID usuarioId) {
+        sessaoUsuario.exigirUsuarioExistente(usuarioId);
         Regiao regiao = buscarRegiao(dto.getRegiaoId());
         AtivoInativo status = dto.getStatus() != null ? dto.getStatus() : AtivoInativo.ATIVO;
         Trecho trecho = new Trecho(dto.getNome(), dto.getGeometria(), dto.getLatitude(), dto.getLongitude(), status, regiao);

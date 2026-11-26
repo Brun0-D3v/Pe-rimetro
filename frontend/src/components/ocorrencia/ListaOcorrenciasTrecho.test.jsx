@@ -85,4 +85,9 @@ describe("ListaOcorrenciasTrecho", () => {
 
     expect(screen.queryByText(/Maria Autora/)).toBeNull();
   });
+
+  it("não mostra (0) no título enquanto a primeira página carrega", () => {
+    montar({ itens: [], total: 0, carregando: true });
+    expect(screen.getByRole("heading").textContent).toBe("Problemas reportados");
+  });
 });

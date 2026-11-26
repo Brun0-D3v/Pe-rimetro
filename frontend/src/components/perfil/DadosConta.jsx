@@ -14,6 +14,7 @@ const MENSAGEM_SEM_CONEXAO = "Não foi possível salvar. Verifique a conexão e 
 export default function DadosConta() {
   const { usuario, atualizarUsuario } = useAuth();
   const [nome, setNome] = useState(usuario?.nome ?? "");
+  const [regiao, setRegiao] = useState(usuario?.regiaoAtuacao ?? "");
   const [erros, setErros] = useState({});
   const [erroServidor, setErroServidor] = useState(null);
   const [salvo, setSalvo] = useState(false);
@@ -21,7 +22,8 @@ export default function DadosConta() {
 
   if (!usuario) return null;
 
-  const alterado = nome.trim() !== usuario.nome;
+  const regiaoLimpa = regiao.trim() || null;
+  const alterado = nome.trim() !== usuario.nome || regiaoLimpa !== (usuario.regiaoAtuacao ?? null);
 
   async function enviar(evento) {
     evento.preventDefault();
@@ -36,9 +38,10 @@ export default function DadosConta() {
 
     setSalvando(true);
     try {
-      const atualizado = await atualizarPerfil({ nome: nome.trim() });
+      const atualizado = await atualizarPerfil({ nome: nome.trim(), regiaoAtuacao: regiaoLimpa });
       atualizarUsuario(atualizado);
       setNome(atualizado.nome);
+      setRegiao(atualizado.regiaoAtuacao ?? "");
       setSalvo(true);
     } catch (falha) {
       setErroServidor(falha.response?.data?.mensagem ?? MENSAGEM_SEM_CONEXAO);
@@ -73,6 +76,20 @@ export default function DadosConta() {
             setSalvo(false);
           }}
           erro={erros.nome}
+        />
+
+        <CampoTexto
+          id="perfil-regiao"
+          rotulo="Região de atuação (opcional)"
+          type="text"
+          autoComplete="address-level2"
+          maxLength={LIMITES_CONTA.regiaoMax}
+          value={regiao}
+          onChange={(evento) => {
+            setRegiao(evento.target.value);
+            setSalvo(false);
+          }}
+          ajuda="Bairro ou cidade onde você costuma caminhar. Só você vê."
         />
 
         <div aria-live="polite">

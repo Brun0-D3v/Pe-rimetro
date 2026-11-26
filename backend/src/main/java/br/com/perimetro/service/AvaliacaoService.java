@@ -23,14 +23,18 @@ public class AvaliacaoService {
 
     private final AvaliacaoRepository avaliacaoRepository;
     private final TrechoRepository trechoRepository;
+    private final SessaoUsuario sessaoUsuario;
 
-    public AvaliacaoService(AvaliacaoRepository avaliacaoRepository, TrechoRepository trechoRepository) {
+    public AvaliacaoService(AvaliacaoRepository avaliacaoRepository, TrechoRepository trechoRepository,
+                            SessaoUsuario sessaoUsuario) {
         this.avaliacaoRepository = avaliacaoRepository;
         this.trechoRepository = trechoRepository;
+        this.sessaoUsuario = sessaoUsuario;
     }
 
     @Transactional
     public AvaliacaoResponseDto criar(UUID trechoId, AvaliacaoRequestDto dto, UUID usuarioId) {
+        sessaoUsuario.exigirUsuarioExistente(usuarioId);
         Trecho trecho = trechoRepository.buscarParaAtualizacao(trechoId)
                 .orElseThrow(() -> new TrechoNaoEncontradoException("Trecho não encontrado: " + trechoId));
         if (trecho.getStatus() == AtivoInativo.INATIVO) {

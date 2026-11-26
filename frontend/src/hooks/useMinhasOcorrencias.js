@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { buscarMinhasOcorrencias } from "../services/usuarioService";
 
 const TAMANHO_PAGINA = 20;
@@ -13,24 +13,30 @@ export function useMinhasOcorrencias() {
   const [erro, setErro] = useState(false);
   const [tentativa, setTentativa] = useState(0);
 
-  // Primeira página (e ao trocar o filtro ou tentar de novo); ignora respostas de filtros antigos.
+  // Cada busca ganha um número; só a mais recente pode mexer no estado (filtro trocado no meio do voo).
+  const geracao = useRef(0);
+  // Há uma página pedida e ainda sem resposta; vale também para dois cliques no mesmo instante.
+  const emVoo = useRef(false);
+
+  // Primeira página (e ao trocar o filtro ou tentar de novo).
   useEffect(() => {
-    let cancelado = false;
+    const minha = ++geracao.current;
+    emVoo.current = false;
     buscarMinhasOcorrencias({ status, pagina: 0, tamanho: TAMANHO_PAGINA })
       .then((resposta) => {
-        if (cancelado) return;
+        if (minha !== geracao.current) return;
         setItens(resposta.itens);
         setTotal(resposta.total);
         setProximaPagina(1);
       })
-      .catch(() => !cancelado && setErro(true))
-      .finally(() => !cancelado && setCarregando(false));
-    return () => {
-      cancelado = true;
-    };
+      .catch(() => minha === geracao.current && setErro(true))
+      .finally(() => minha === geracao.current && setCarregando(false));
   }, [status, tentativa]);
 
   const mudarStatus = useCallback((novo) => {
+    // Invalida na hora qualquer "carregar mais" do filtro anterior.
+    geracao.current += 1;
+    emVoo.current = false;
     setItens([]);
     setTotal(0);
     setErro(false);
@@ -39,16 +45,24 @@ export function useMinhasOcorrencias() {
   }, []);
 
   const carregarMais = useCallback(() => {
+    if (emVoo.current) return Promise.resolve();
+    emVoo.current = true;
+    const minha = ++geracao.current;
     setCarregando(true);
     setErro(false);
     return buscarMinhasOcorrencias({ status, pagina: proximaPagina, tamanho: TAMANHO_PAGINA })
       .then((resposta) => {
+        if (minha !== geracao.current) return;
         setItens((atuais) => [...atuais, ...resposta.itens]);
         setTotal(resposta.total);
         setProximaPagina(proximaPagina + 1);
       })
-      .catch(() => setErro(true))
-      .finally(() => setCarregando(false));
+      .catch(() => minha === geracao.current && setErro(true))
+      .finally(() => {
+        if (minha !== geracao.current) return;
+        emVoo.current = false;
+        setCarregando(false);
+      });
   }, [status, proximaPagina]);
 
   const tentarNovamente = useCallback(() => {

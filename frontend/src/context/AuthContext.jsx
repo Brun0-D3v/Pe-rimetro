@@ -50,6 +50,13 @@ export function AuthProvider({ children }) {
     setAviso(null);
   }, []);
 
+  // Fim da sessão com um aviso para a tela de entrada (ex.: conta excluída).
+  const encerrarSessao = useCallback((mensagem) => {
+    limparSessao();
+    setSessao(null);
+    setAviso(mensagem);
+  }, []);
+
   const limparAviso = useCallback(() => setAviso(null), []);
 
   // Troca só os dados do usuário (ex.: nome editado no perfil); o token e a validade continuam os mesmos.
@@ -71,10 +78,11 @@ export function AuthProvider({ children }) {
       entrar,
       cadastrar,
       sair,
+      encerrarSessao,
       limparAviso,
       atualizarUsuario,
     }),
-    [sessao, aviso, entrar, cadastrar, sair, limparAviso, atualizarUsuario]
+    [sessao, aviso, entrar, cadastrar, sair, encerrarSessao, limparAviso, atualizarUsuario]
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

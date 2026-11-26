@@ -90,4 +90,10 @@ describe("OcorrenciasDoDashboard", () => {
 
     expect(tentarNovamente).toHaveBeenCalled();
   });
+
+  it("não mostra (0) no título enquanto a primeira página carrega", () => {
+    useOcorrenciasDoDashboard.mockReturnValue(estado({ itens: [], total: 0, carregando: true }));
+    render(<OcorrenciasDoDashboard regiaoId="" categoriaId="" />);
+    expect(screen.getByRole("heading").textContent).toBe("Problemas reportados");
+  });
 });
