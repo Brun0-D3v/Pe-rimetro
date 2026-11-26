@@ -151,7 +151,8 @@ public class OcorrenciaService {
     }
 
     private Ocorrencia carregarDoDono(UUID id, UUID usuarioId) {
-        Ocorrencia ocorrencia = ocorrenciaRepository.findById(id)
+        // Trava pessimista: serializa com FotoService.enviar e evita arquivo órfão em exclusão concorrente.
+        Ocorrencia ocorrencia = ocorrenciaRepository.buscarParaAtualizacao(id)
                 .orElseThrow(() -> new OcorrenciaNaoEncontradaException("Ocorrência não encontrada: " + id));
         if (!usuarioId.equals(ocorrencia.getUsuarioId())) {
             throw new AcessoNegadoException("Apenas o autor pode alterar a ocorrência");
