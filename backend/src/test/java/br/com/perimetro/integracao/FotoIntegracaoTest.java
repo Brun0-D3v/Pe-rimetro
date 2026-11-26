@@ -19,8 +19,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -324,5 +330,48 @@ class FotoIntegracaoTest extends IntegracaoBase {
                 .andExpect(status().isNoContent());
 
         assertThat(arquivosNoDisco()).hasSize(antes - 1);
+    }
+
+    @Test
+    void enviosSimultaneosNaoPassamDoLimiteDeTresFotos() throws Exception {
+        String dono = autorizacao(Perfil.CIDADAO);
+        UUID ocorrenciaId = criarOcorrencia(dono);
+        enviarFoto(ocorrenciaId, dono, PNG);
+        enviarFoto(ocorrenciaId, dono, PNG);
+
+        ExecutorService executor = Executors.newFixedThreadPool(4);
+        CountDownLatch largada = new CountDownLatch(1);
+        List<Future<Integer>> respostas = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            respostas.add(executor.submit(() -> {
+                largada.await();
+                return mockMvc.perform(multipart("/api/v1/ocorrencias/{id}/fotos", ocorrenciaId)
+                                .file(arquivo(PNG, "foto.png", "image/png"))
+                                .header("Authorization", dono))
+                        .andReturn().getResponse().getStatus();
+            }));
+        }
+        largada.countDown();
+        List<Integer> status = new ArrayList<>();
+        for (Future<Integer> resposta : respostas) {
+            status.add(resposta.get(30, TimeUnit.SECONDS));
+        }
+        executor.shutdown();
+
+        assertThat(status).filteredOn(s -> s == 201).hasSize(1);
+        assertThat(status).filteredOn(s -> s == 409).hasSize(3);
+        assertThat(fotoRepository.countByOcorrenciaId(ocorrenciaId)).isEqualTo(3);
+    }
+
+    @Test
+    void administradorPodeAnexarFotoAOcorrenciaOculta() throws Exception {
+        String dono = autorizacao(Perfil.CIDADAO);
+        String admin = autorizacao(Perfil.ADMINISTRADOR);
+        UUID ocorrenciaId = criarOcorrencia(dono);
+        ocultar(ocorrenciaId, admin);
+
+        enviarFoto(ocorrenciaId, admin, PNG);
+
+        assertThat(fotoRepository.countByOcorrenciaId(ocorrenciaId)).isEqualTo(1);
     }
 }

@@ -50,7 +50,7 @@ public class FotoService {
 
     @Transactional
     public FotoResumoDto enviar(UUID ocorrenciaId, MultipartFile arquivo, UUID usuarioId, boolean admin) {
-        Ocorrencia ocorrencia = ocorrenciaRepository.findById(ocorrenciaId)
+        Ocorrencia ocorrencia = ocorrenciaRepository.buscarParaAtualizacao(ocorrenciaId)
                 .orElseThrow(() -> new OcorrenciaNaoEncontradaException("Ocorrência não encontrada: " + ocorrenciaId));
         boolean dono = usuarioId.equals(ocorrencia.getUsuarioId());
         if (!dono && !admin) {
