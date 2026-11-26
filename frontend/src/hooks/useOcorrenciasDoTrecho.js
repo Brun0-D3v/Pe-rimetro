@@ -12,9 +12,13 @@ export function useOcorrenciasDoTrecho(trechoId, versao) {
   const [erro, setErro] = useState(false);
   // Só a requisição mais recente pode alterar o estado (recargas seguidas, ex.: aoReportado duplo).
   const requisicao = useRef(0);
+  // Há uma página pedida e ainda sem resposta; vale também para dois cliques no mesmo instante.
+  const emVoo = useRef(false);
 
   const carregar = useCallback(
     (pagina) => {
+      if (emVoo.current) return Promise.resolve();
+      emVoo.current = true;
       const numero = ++requisicao.current;
       setCarregando(true);
       setErro(false);
@@ -29,7 +33,9 @@ export function useOcorrenciasDoTrecho(trechoId, versao) {
           if (numero === requisicao.current) setErro(true);
         })
         .finally(() => {
-          if (numero === requisicao.current) setCarregando(false);
+          if (numero !== requisicao.current) return;
+          emVoo.current = false;
+          setCarregando(false);
         });
     },
     [trechoId]
@@ -38,6 +44,7 @@ export function useOcorrenciasDoTrecho(trechoId, versao) {
   // Recarga do início (trecho ou versão mudou): atualização silenciosa, sem setState síncrono no efeito.
   useEffect(() => {
     const numero = ++requisicao.current;
+    emVoo.current = false;
     listarDoTrecho(trechoId, { pagina: 0, tamanho: TAMANHO_PAGINA })
       .then((resposta) => {
         if (numero !== requisicao.current) return;
