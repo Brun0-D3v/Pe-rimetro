@@ -157,4 +157,21 @@ describe("FormularioOcorrencia", () => {
     expect(screen.getByLabelText("Categoria").value).toBe("1a2b3c4d-0003-4000-8000-000000000003");
     expect(aoConcluir).not.toHaveBeenCalled();
   });
+
+  it("depois de reenviar a foto, conclui sem pendências uma única vez mesmo com dois cliques", async () => {
+    const { aoConcluir } = montar();
+    await escolherCategoria();
+    anexar(foto("a.png"));
+    enviarFoto.mockRejectedValueOnce(new Error("falhou"));
+    enviar();
+    const botao = await screen.findByRole("button", { name: /Tentar de novo/ });
+
+    fireEvent.click(botao);
+    fireEvent.click(botao);
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Tentar de novo/ })).toBeNull());
+    const semPendencias = aoConcluir.mock.calls.filter(([, extra]) => extra.fotosPendentes === 0);
+    expect(semPendencias).toHaveLength(1);
+    expect(enviarFoto).toHaveBeenCalledTimes(2);
+  });
 });
