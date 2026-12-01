@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DIMENSOES, NOTA_INICIAL, NOTA_MAXIMA, NOTA_MINIMA } from "../../config/dimensoes";
-import { buscarMinhaAvaliacao, enviarAvaliacao } from "../../services/avaliacaoService";
+import { buscarMinhaAvaliacao, enviarAvaliacao, excluirMinhaAvaliacao } from "../../services/avaliacaoService";
 import Button from "../ui/Button";
 
 function notasIniciais() {
@@ -19,6 +19,36 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
   const [erro, setErro] = useState(null);
   const [anterior, setAnterior] = useState(null);
   const [carregandoAnterior, setCarregandoAnterior] = useState(true);
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const refManter = useRef(null);
+  const refBotaoExcluir = useRef(null);
+  const confirmacaoAberta = useRef(false);
+  const ocupado = enviando || excluindo;
+  const idPergunta = `excluir-avaliacao-${trechoId}`;
+
+  // Foco: vai para "Manter avaliação" ao abrir a confirmação e volta para "Excluir" ao fechar.
+  useEffect(() => {
+    if (confirmandoExclusao) {
+      confirmacaoAberta.current = true;
+      refManter.current?.focus();
+    } else if (confirmacaoAberta.current) {
+      confirmacaoAberta.current = false;
+      refBotaoExcluir.current?.focus();
+    }
+  }, [confirmandoExclusao]);
+
+  async function excluir() {
+    setExcluindo(true);
+    setErro(null);
+    try {
+      const trecho = await excluirMinhaAvaliacao(trechoId);
+      aoConcluir(trecho, { excluida: true });
+    } catch (falha) {
+      setErro(falha.response?.data?.mensagem ?? "Não foi possível excluir a avaliação. Tente novamente.");
+      setExcluindo(false);
+    }
+  }
 
   useEffect(() => {
     let ativo = true;
@@ -81,7 +111,7 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
               max={NOTA_MAXIMA}
               step={1}
               value={notas[chave]}
-              disabled={enviando || carregandoAnterior}
+              disabled={ocupado || carregandoAnterior}
               onChange={(evento) => alterarNota(chave, evento.target.value)}
               aria-describedby={`${idCampo}-apoio`}
               className="w-full accent-primary-light"
@@ -103,13 +133,51 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
         </p>
       )}
 
+      {anterior && confirmandoExclusao && (
+        <div
+          role="group"
+          aria-labelledby={idPergunta}
+          onKeyDown={(evento) => {
+            if (evento.key === "Escape" && !excluindo) setConfirmandoExclusao(false);
+          }}
+          className="rounded-lg bg-base-2 p-3 text-sm text-texto"
+        >
+          <p id={idPergunta}>Excluir sua avaliação deste trecho? O índice será recalculado sem ela.</p>
+          <div className="mt-2 flex gap-2">
+            <Button type="button" onClick={excluir} disabled={excluindo}>
+              {excluindo ? "Excluindo..." : "Confirmar exclusão"}
+            </Button>
+            <Button
+              type="button"
+              variante="secundario"
+              ref={refManter}
+              onClick={() => setConfirmandoExclusao(false)}
+              disabled={excluindo}
+            >
+              Manter avaliação
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="flex gap-2">
-        <Button type="submit" disabled={enviando || carregandoAnterior}>
+        <Button type="submit" disabled={ocupado || carregandoAnterior}>
           {enviando ? "Enviando..." : anterior ? "Atualizar avaliação" : "Enviar avaliação"}
         </Button>
-        <Button type="button" variante="secundario" onClick={aoCancelar} disabled={enviando}>
+        <Button type="button" variante="secundario" onClick={aoCancelar} disabled={ocupado}>
           Cancelar
         </Button>
+        {anterior && !confirmandoExclusao && (
+          <Button
+            type="button"
+            variante="fantasma"
+            ref={refBotaoExcluir}
+            onClick={() => setConfirmandoExclusao(true)}
+            disabled={ocupado}
+          >
+            Excluir minha avaliação
+          </Button>
+        )}
       </div>
     </form>
   );

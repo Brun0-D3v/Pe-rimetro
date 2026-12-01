@@ -15,3 +15,9 @@ export async function buscarMinhaAvaliacao(trechoId) {
     throw erro;
   }
 }
+
+// Exclui a avaliação da pessoa no trecho e devolve o trecho com o índice recalculado.
+export async function excluirMinhaAvaliacao(trechoId) {
+  const resposta = await api.delete(`/usuarios/me/avaliacoes/trecho/${trechoId}`);
+  return resposta.data;
+}
