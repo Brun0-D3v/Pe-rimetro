@@ -7,8 +7,10 @@ import br.com.perimetro.dto.MinhaAvaliacaoDto;
 import br.com.perimetro.dto.OcorrenciaResponseDto;
 import br.com.perimetro.dto.PaginaDto;
 import br.com.perimetro.dto.ResumoAtividadeDto;
+import br.com.perimetro.dto.TrechoResponseDto;
 import br.com.perimetro.dto.UsuarioResponseDto;
 import br.com.perimetro.entity.StatusOcorrencia;
+import br.com.perimetro.service.AvaliacaoService;
 import br.com.perimetro.service.FotoPerfilService;
 import br.com.perimetro.service.FotoPerfilService.FotoPerfil;
 import br.com.perimetro.service.UsuarioService;
@@ -39,10 +41,13 @@ public class UsuarioController {
 
     private final UsuarioService usuarioService;
     private final FotoPerfilService fotoPerfilService;
+    private final AvaliacaoService avaliacaoService;
 
-    public UsuarioController(UsuarioService usuarioService, FotoPerfilService fotoPerfilService) {
+    public UsuarioController(UsuarioService usuarioService, FotoPerfilService fotoPerfilService,
+                             AvaliacaoService avaliacaoService) {
         this.usuarioService = usuarioService;
         this.fotoPerfilService = fotoPerfilService;
+        this.avaliacaoService = avaliacaoService;
     }
 
     private static UUID idDe(Authentication autenticacao) {
@@ -76,6 +81,11 @@ public class UsuarioController {
     @GetMapping("/me/avaliacoes/trecho/{trechoId}")
     public MinhaAvaliacaoDto minhaAvaliacaoDoTrecho(Authentication autenticacao, @PathVariable UUID trechoId) {
         return usuarioService.minhaAvaliacaoDoTrecho(idDe(autenticacao), trechoId);
+    }
+
+    @DeleteMapping("/me/avaliacoes/trecho/{trechoId}")
+    public TrechoResponseDto excluirMinhaAvaliacao(Authentication autenticacao, @PathVariable UUID trechoId) {
+        return avaliacaoService.excluirMinha(trechoId, idDe(autenticacao));
     }
 
     @GetMapping("/me/ocorrencias")
