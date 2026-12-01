@@ -38,5 +38,11 @@ export function useMinhasAvaliacoes() {
   const carregarMais = useCallback(() => carregar(proximaPagina), [carregar, proximaPagina]);
   const tentarNovamente = useCallback(() => carregar(itens.length === 0 ? 0 : proximaPagina), [carregar, itens.length, proximaPagina]);
 
-  return { itens, total, carregando, erro, temMais: itens.length < total, carregarMais, tentarNovamente };
+  // Tira da lista a avaliação excluída, sem recarregar.
+  const remover = useCallback((id) => {
+    setItens((atuais) => atuais.filter((a) => a.id !== id));
+    setTotal((atual) => Math.max(0, atual - 1));
+  }, []);
+
+  return { itens, total, carregando, erro, temMais: itens.length < total, carregarMais, tentarNovamente, remover };
 }

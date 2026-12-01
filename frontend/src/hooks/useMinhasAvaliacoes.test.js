@@ -47,4 +47,15 @@ describe("useMinhasAvaliacoes", () => {
     expect(result.current.erro).toBe(false);
     expect(result.current.itens).toHaveLength(1);
   });
+
+  it("remover tira o item da lista e desconta do total", async () => {
+    buscarMinhasAvaliacoes.mockResolvedValue({ itens: [item("a"), item("b")], pagina: 0, tamanho: 20, total: 2 });
+    const { result } = renderHook(() => useMinhasAvaliacoes());
+    await waitFor(() => expect(result.current.carregando).toBe(false));
+
+    act(() => result.current.remover("a"));
+
+    expect(result.current.itens.map((i) => i.id)).toEqual(["b"]);
+    expect(result.current.total).toBe(1);
+  });
 });

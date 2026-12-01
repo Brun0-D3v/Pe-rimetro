@@ -16,6 +16,7 @@ vi.mock("./FormularioAvaliacao", () => ({
       <p>formulário de avaliação</p>
       <button onClick={() => aoConcluir({ id: "t1" }, { substituida: false })}>concluir avaliação nova</button>
       <button onClick={() => aoConcluir({ id: "t1" }, { substituida: true })}>concluir avaliação substituída</button>
+      <button onClick={() => aoConcluir({ id: "t1" }, { excluida: true })}>concluir avaliação excluída</button>
     </div>
   ),
 }));
@@ -139,6 +140,16 @@ describe("PainelDetalheTrecho e o login", () => {
     fireEvent.click(screen.getByRole("button", { name: "concluir avaliação substituída" }));
 
     expect(screen.getByText("Avaliação atualizada. Obrigado!")).toBeTruthy();
+    expect(screen.queryByText("Avaliação enviada. Obrigado!")).toBeNull();
+  });
+
+  it("avaliação excluída confirma com a mensagem de exclusão", () => {
+    montar({ autenticado: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "Avaliar este trecho" }));
+    fireEvent.click(screen.getByRole("button", { name: "concluir avaliação excluída" }));
+
+    expect(screen.getByText("Avaliação excluída.")).toBeTruthy();
     expect(screen.queryByText("Avaliação enviada. Obrigado!")).toBeNull();
   });
 

@@ -28,10 +28,11 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
   const semAvaliacoes = trecho.totalAvaliacoes === 0;
   const inativo = trecho.status === "INATIVO";
 
-  function concluirAvaliacao(trechoAtualizado, { substituida = false } = {}) {
+  function concluirAvaliacao(trechoAtualizado, { substituida = false, excluida = false } = {}) {
     aoAvaliado(trechoAtualizado);
     setAvaliando(false);
-    setConfirmacao(substituida ? "Avaliação atualizada. Obrigado!" : "Avaliação enviada. Obrigado!");
+    if (excluida) setConfirmacao("Avaliação excluída.");
+    else setConfirmacao(substituida ? "Avaliação atualizada. Obrigado!" : "Avaliação enviada. Obrigado!");
   }
 
   function concluirOcorrencia(ocorrencia, { fotosPendentes = 0 } = {}) {
