@@ -16,6 +16,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -54,6 +55,10 @@ public class Trecho {
     @Column(name = "criado_por_id")
     private UUID criadoPorId;
 
+    // Nulo nos trechos criados antes da migration V14 (a data real não é conhecida).
+    @Column(name = "criado_em", updatable = false)
+    private Instant criadoEm;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "regiao_id", nullable = false)
     private Regiao regiao;
@@ -69,6 +74,7 @@ public class Trecho {
         this.longitude = longitude;
         this.status = status;
         this.regiao = regiao;
+        this.criadoEm = Instant.now();
     }
 
     public UUID getId() {
@@ -77,6 +83,10 @@ public class Trecho {
 
     public UUID getCriadoPorId() {
         return criadoPorId;
+    }
+
+    public Instant getCriadoEm() {
+        return criadoEm;
     }
 
     public void registrarAutor(UUID criadoPorId) {

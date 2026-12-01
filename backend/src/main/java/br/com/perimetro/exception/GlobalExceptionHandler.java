@@ -172,6 +172,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(corpo);
     }
 
+    @ExceptionHandler(LimiteTrechosException.class)
+    public ResponseEntity<ErroResponseDto> tratarLimiteTrechos(LimiteTrechosException excecao) {
+        ErroResponseDto corpo = new ErroResponseDto(excecao.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(corpo);
+    }
+
     @ExceptionHandler(MuitasTentativasException.class)
     public ResponseEntity<ErroResponseDto> tratarMuitasTentativas(MuitasTentativasException excecao) {
         ErroResponseDto corpo = new ErroResponseDto(excecao.getMessage(), LocalDateTime.now());

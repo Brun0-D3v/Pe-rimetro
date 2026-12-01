@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,6 +15,8 @@ import java.util.UUID;
 public interface TrechoRepository extends JpaRepository<Trecho, UUID> {
 
     List<Trecho> findByRegiaoId(UUID regiaoId);
+
+    long countByCriadoPorIdAndCriadoEmAfter(UUID criadoPorId, Instant desde);
 
     // Trava a linha do trecho até o fim da transação, para que duas avaliações
     // simultâneas não se atropelem ao recalcular o índice.
