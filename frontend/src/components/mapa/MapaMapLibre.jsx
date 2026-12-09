@@ -1,4 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
+import "../../config/maplibreWorker";
 import { useCallback, useEffect, useMemo } from "react";
 import { Layer, Map, Marker, Source, useMap } from "react-map-gl/maplibre";
 import {
