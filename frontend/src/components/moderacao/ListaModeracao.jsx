@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useImagemAutenticada } from "../../hooks/useImagemAutenticada";
 import { useModeracao } from "../../hooks/useModeracao";
+import { useToast } from "../../hooks/useToast";
 import { alterarVisibilidade } from "../../services/ocorrenciaService";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
+import ModalConfirmacao from "../ui/ModalConfirmacao";
+import Skeleton from "../ui/Skeleton";
 
 const classeCampo = "w-full rounded-lg border border-base-4 bg-base-2 px-3 py-2 text-sm text-texto";
 const classeRotulo = "text-xs font-semibold uppercase tracking-wide text-texto-mute";
@@ -38,20 +41,22 @@ function Miniatura({ fotoId, categoria }) {
 }
 
 function ItemModeracao({ ocorrencia, aoAtualizar }) {
+  const toast = useToast();
   const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState(null);
+  const [confirmando, setConfirmando] = useState(false);
   const visivel = ocorrencia.status === "VISIVEL";
 
   async function alternar() {
     if (enviando) return;
     const novoStatus = visivel ? "OCULTA" : "VISIVEL";
     setEnviando(true);
-    setErro(null);
     try {
       const atualizada = await alterarVisibilidade(ocorrencia.id, novoStatus);
+      setConfirmando(false);
       aoAtualizar(ocorrencia.id, { status: atualizada?.status ?? novoStatus });
+      toast.sucesso(visivel ? "Ocorrência ocultada." : "Ocorrência restaurada.");
     } catch (e) {
-      setErro(mensagemDeErro(e, "Não foi possível alterar a visibilidade. Tente novamente."));
+      toast.erro(mensagemDeErro(e, "Não foi possível alterar a visibilidade. Tente novamente."));
     } finally {
       setEnviando(false);
     }
@@ -79,17 +84,27 @@ function ItemModeracao({ ocorrencia, aoAtualizar }) {
         </div>
       )}
 
-      {erro && (
-        <p role="alert" className="mt-2 text-sm text-indice-ruim">
-          {erro}
-        </p>
-      )}
-
       <div className="mt-3 flex justify-end">
-        <Button type="button" variante="secundario" onClick={alternar} disabled={enviando}>
+        <Button
+          type="button"
+          variante="secundario"
+          onClick={visivel ? () => setConfirmando(true) : alternar}
+          carregando={!visivel && enviando}
+        >
           {visivel ? "Ocultar" : "Reexibir"}
         </Button>
       </div>
+
+      <ModalConfirmacao
+        aberto={confirmando}
+        titulo="Ocultar ocorrência"
+        mensagem="Ocultar esta ocorrência? Ela deixa de aparecer no mapa e no Dashboard, e pode ser restaurada depois."
+        textoConfirmar="Ocultar"
+        textoOcupado="Ocultando..."
+        ocupado={enviando}
+        onConfirmar={alternar}
+        onCancelar={() => setConfirmando(false)}
+      />
     </li>
   );
 }
@@ -141,7 +156,7 @@ export default function ListaModeracao() {
         </div>
       </div>
 
-      {carregando && itens.length === 0 && !erro && <p className="mt-4 text-sm text-texto-mute">Carregando...</p>}
+      {carregando && itens.length === 0 && !erro && <Skeleton variante="item" quantidade={3} className="mt-4" />}
 
       {erro && (
         <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-indice-ruim">
@@ -166,7 +181,7 @@ export default function ListaModeracao() {
 
       {temMais && !erro && (
         <div className="mt-4">
-          <Button variante="secundario" onClick={carregarMais} disabled={carregando}>
+          <Button variante="secundario" onClick={carregarMais} carregando={carregando}>
             {carregando ? "Carregando..." : "Carregar mais"}
           </Button>
         </div>

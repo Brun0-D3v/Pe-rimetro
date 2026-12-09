@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { formatarIndice } from "../../config/indiceConfig";
 import { useModeracaoTrechos } from "../../hooks/useModeracaoTrechos";
+import { useToast } from "../../hooks/useToast";
 import { moderarTrecho } from "../../services/trechoService";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
+import Modal from "../ui/Modal";
+import ModalConfirmacao from "../ui/ModalConfirmacao";
+import Skeleton from "../ui/Skeleton";
 
 const classeCampo = "w-full rounded-lg border border-base-4 bg-base-2 px-3 py-2 text-sm text-texto";
 const classeRotulo = "text-xs font-semibold uppercase tracking-wide text-texto-mute";
@@ -23,36 +27,27 @@ function mensagemDeErro(erro, padrao) {
 }
 
 function ItemTrecho({ trecho, aoAtualizar }) {
+  const toast = useToast();
   const [enviando, setEnviando] = useState(false);
   const [renomeando, setRenomeando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [nome, setNome] = useState(trecho.nome);
-  const [erro, setErro] = useState(null);
   const refCampo = useRef(null);
-  const refBotaoRenomear = useRef(null);
-  const edicaoAberta = useRef(false);
   const ativo = trecho.status === "ATIVO";
   const idCampo = `renomear-trecho-${trecho.id}`;
+  const idFormulario = `renomear-formulario-${trecho.id}`;
 
-  useEffect(() => {
-    if (renomeando) {
-      edicaoAberta.current = true;
-      refCampo.current?.focus();
-    } else if (edicaoAberta.current) {
-      edicaoAberta.current = false;
-      refBotaoRenomear.current?.focus();
-    }
-  }, [renomeando]);
-
-  async function enviar(alteracoes) {
+    async function enviar(alteracoes, textoSucesso) {
     if (enviando) return;
     setEnviando(true);
-    setErro(null);
     try {
       const atualizado = await moderarTrecho(trecho.id, alteracoes);
       aoAtualizar(trecho.id, { nome: atualizado.nome, status: atualizado.status });
       setRenomeando(false);
+      setConfirmando(false);
+      toast.sucesso(textoSucesso);
     } catch (e) {
-      setErro(mensagemDeErro(e, "Não foi possível alterar o trecho. Tente novamente."));
+      toast.erro(mensagemDeErro(e, "Não foi possível alterar o trecho. Tente novamente."));
     } finally {
       setEnviando(false);
     }
@@ -60,7 +55,6 @@ function ItemTrecho({ trecho, aoAtualizar }) {
 
   function abrirRenomear() {
     setNome(trecho.nome);
-    setErro(null);
     setRenomeando(true);
   }
 
@@ -80,15 +74,43 @@ function ItemTrecho({ trecho, aoAtualizar }) {
         <Badge tom={ativo ? "bom" : "ruim"}>{ativo ? "Ativo" : "Inativo"}</Badge>
       </div>
 
-      {renomeando && (
+      <div className="mt-3 flex justify-end gap-2">
+        <Button type="button" variante="fantasma" onClick={abrirRenomear}>
+          Renomear
+        </Button>
+        <Button
+          type="button"
+          variante="secundario"
+          onClick={ativo ? () => setConfirmando(true) : () => enviar({ status: "ATIVO" }, "Trecho reativado.")}
+          carregando={!ativo && enviando}
+        >
+          {ativo ? "Inativar" : "Reativar"}
+        </Button>
+      </div>
+
+      <Modal
+        aberto={renomeando}
+        titulo="Renomear trecho"
+        onFechar={() => setRenomeando(false)}
+        bloqueado={enviando}
+        focoInicialRef={refCampo}
+        acoes={
+          <>
+            <Button type="button" variante="secundario" onClick={() => setRenomeando(false)} disabled={enviando}>
+              Cancelar
+            </Button>
+            <Button type="submit" form={idFormulario} carregando={enviando} disabled={nome.trim() === ""}>
+              {enviando ? "Salvando..." : "Salvar nome"}
+            </Button>
+          </>
+        }
+      >
         <form
-          className="mt-3 flex flex-col gap-2"
+          id={idFormulario}
+          className="flex flex-col gap-2"
           onSubmit={(evento) => {
             evento.preventDefault();
-            enviar({ nome: nome.trim() });
-          }}
-          onKeyDown={(evento) => {
-            if (evento.key === "Escape" && !enviando) setRenomeando(false);
+            enviar({ nome: nome.trim() }, "Nome do trecho atualizado.");
           }}
         >
           <label htmlFor={idCampo} className={classeRotulo}>
@@ -103,38 +125,18 @@ function ItemTrecho({ trecho, aoAtualizar }) {
             disabled={enviando}
             className={classeCampo}
           />
-          <div className="flex gap-2">
-            <Button type="submit" disabled={enviando || nome.trim() === ""}>
-              {enviando ? "Salvando..." : "Salvar nome"}
-            </Button>
-            <Button type="button" variante="secundario" onClick={() => setRenomeando(false)} disabled={enviando}>
-              Cancelar
-            </Button>
-          </div>
         </form>
-      )}
-
-      {erro && (
-        <p role="alert" className="mt-2 text-sm text-indice-ruim">
-          {erro}
-        </p>
-      )}
-
-      {!renomeando && (
-        <div className="mt-3 flex justify-end gap-2">
-          <Button type="button" variante="fantasma" ref={refBotaoRenomear} onClick={abrirRenomear} disabled={enviando}>
-            Renomear
-          </Button>
-          <Button
-            type="button"
-            variante="secundario"
-            onClick={() => enviar({ status: ativo ? "INATIVO" : "ATIVO" })}
-            disabled={enviando}
-          >
-            {ativo ? "Inativar" : "Reativar"}
-          </Button>
-        </div>
-      )}
+      </Modal>
+      <ModalConfirmacao
+        aberto={confirmando}
+        titulo="Inativar trecho"
+        mensagem="Inativar este trecho? Ele deixa de poder ser avaliado e pode ser reativado depois."
+        textoConfirmar="Inativar"
+        textoOcupado="Inativando..."
+        ocupado={enviando}
+        onConfirmar={() => enviar({ status: "INATIVO" }, "Trecho inativado.")}
+        onCancelar={() => setConfirmando(false)}
+      />
     </li>
   );
 }
@@ -167,7 +169,7 @@ export default function ListaModeracaoTrechos() {
         Trecho inativo continua no mapa, mas não recebe avaliações nem entra no Dashboard.
       </p>
 
-      {carregando && itens.length === 0 && !erro && <p className="mt-4 text-sm text-texto-mute">Carregando...</p>}
+      {carregando && itens.length === 0 && !erro && <Skeleton variante="item" quantidade={3} className="mt-4" />}
 
       {erro && (
         <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-indice-ruim">
@@ -192,7 +194,7 @@ export default function ListaModeracaoTrechos() {
 
       {temMais && !erro && (
         <div className="mt-4">
-          <Button variante="secundario" onClick={carregarMais} disabled={carregando}>
+          <Button variante="secundario" onClick={carregarMais} carregando={carregando}>
             {carregando ? "Carregando..." : "Carregar mais"}
           </Button>
         </div>
