@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderComToast } from "../../test/renderComToast";
 import { editarOcorrencia, excluirOcorrencia } from "../../services/ocorrenciaService";
 import { buscarMinhasOcorrencias } from "../../services/usuarioService";
 import MinhasOcorrencias from "./MinhasOcorrencias";
@@ -48,11 +48,7 @@ function respostaCom(itens, total = itens.length) {
 }
 
 function montar() {
-  return render(
-    <MemoryRouter>
-      <MinhasOcorrencias />
-    </MemoryRouter>
-  );
+  return renderComToast(<MinhasOcorrencias />, { rota: "/" });
 }
 
 describe("MinhasOcorrencias", () => {
@@ -111,7 +107,7 @@ describe("MinhasOcorrencias", () => {
     expect(screen.getAllByRole("button", { name: "Excluir" })).toHaveLength(1);
   });
 
-  it("excluir pede confirmação; confirmado chama DELETE e o item sai da lista", async () => {
+  it("excluir abre o modal; confirmado chama DELETE, o item sai da lista e avisa", async () => {
     buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
     excluirOcorrencia.mockResolvedValue();
     montar();
@@ -119,12 +115,14 @@ describe("MinhasOcorrencias", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
     expect(excluirOcorrencia).not.toHaveBeenCalled();
-    expect(screen.getByText(/Excluir esta ocorrência/)).toBeTruthy();
+    const dialogo = screen.getByRole("dialog", { name: "Excluir ocorrência" });
+    expect(dialogo.textContent).toContain("Excluir esta ocorrência?");
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar exclusão" }));
 
     await waitFor(() => expect(excluirOcorrencia).toHaveBeenCalledWith("o1"));
     await waitFor(() => expect(screen.queryByText("Rua da Aurora")).toBeNull());
+    expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Ocorrência excluída.");
   });
 
   it("cancelar a exclusão não chama DELETE", async () => {
@@ -132,12 +130,13 @@ describe("MinhasOcorrencias", () => {
     montar();
     await screen.findByText("Rua da Aurora");
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Excluir ocorrência" })).getByRole("button", { name: "Cancelar" }));
     expect(excluirOcorrencia).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("Rua da Aurora")).toBeTruthy();
   });
 
-  it("mostra a mensagem do servidor quando a exclusão falha", async () => {
+  it("falha ao excluir mostra a mensagem do servidor como aviso e mantém o modal", async () => {
     buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
     excluirOcorrencia.mockRejectedValue({ response: { data: { mensagem: "Ocorrência já foi ocultada." } } });
     montar();
@@ -145,9 +144,10 @@ describe("MinhasOcorrencias", () => {
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Ocorrência já foi ocultada.");
+    expect(screen.getByRole("dialog", { name: "Excluir ocorrência" })).toBeTruthy();
   });
 
-  it("editar abre categoria e descrição preenchidas; salvar chama PUT", async () => {
+  it("editar abre o modal com categoria e descrição preenchidas; salvar chama PUT, fecha e avisa", async () => {
     buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
     editarOcorrencia.mockResolvedValue({
       ...visivel,
@@ -158,17 +158,35 @@ describe("MinhasOcorrencias", () => {
     await screen.findByText("Rua da Aurora");
 
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
-    expect(screen.getByLabelText("Categoria").value).toBe(CAT_BURACO);
-    expect(screen.getByLabelText("Descrição").value).toBe("Buraco grande");
+    const dialogo = screen.getByRole("dialog", { name: "Editar ocorrência" });
+    expect(within(dialogo).getByLabelText("Categoria").value).toBe(CAT_BURACO);
+    expect(within(dialogo).getByLabelText("Descrição").value).toBe("Buraco grande");
 
-    fireEvent.change(screen.getByLabelText("Categoria"), { target: { value: CAT_CALCADA } });
-    fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Calçada destruída" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.change(within(dialogo).getByLabelText("Categoria"), { target: { value: CAT_CALCADA } });
+    fireEvent.change(within(dialogo).getByLabelText("Descrição"), { target: { value: "Calçada destruída" } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Salvar" }));
 
     await waitFor(() =>
       expect(editarOcorrencia).toHaveBeenCalledWith("o1", { categoriaId: CAT_CALCADA, descricao: "Calçada destruída" })
     );
     expect(await screen.findByText("Calçada quebrada")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Ocorrência atualizada.");
+  });
+
+  it("falha ao editar mantém o modal aberto e mostra o erro como aviso", async () => {
+    buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
+    editarOcorrencia.mockRejectedValue(new Error("rede"));
+    montar();
+    await screen.findByText("Rua da Aurora");
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Não foi possível salvar a alteração. Tente novamente."
+    );
+    expect(screen.getByRole("dialog", { name: "Editar ocorrência" })).toBeTruthy();
   });
 
   it("após salvar mostra a descrição normalizada devolvida pelo servidor", async () => {
@@ -183,7 +201,6 @@ describe("MinhasOcorrencias", () => {
 
     expect(await screen.findByText("Texto normalizado")).toBeTruthy();
   });
-
   it("enquanto as categorias carregam, mantém a categoria atual como opção do select", async () => {
     mockCategorias.lista = [];
     buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
@@ -195,23 +212,7 @@ describe("MinhasOcorrencias", () => {
     expect(select.options).toHaveLength(1);
   });
 
-  it("ao pedir exclusão o foco vai para Cancelar e Esc devolve o foco ao botão Excluir", async () => {
-    buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
-    montar();
-    await screen.findByText("Rua da Aurora");
-
-    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
-
-    const grupo = screen.getByRole("group", { name: /Excluir esta ocorrência/ });
-    expect(document.activeElement).toBe(within(grupo).getByRole("button", { name: "Cancelar" }));
-
-    fireEvent.keyDown(grupo, { key: "Escape" });
-
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Excluir" })));
-    expect(excluirOcorrencia).not.toHaveBeenCalled();
-  });
-
-  it("editar foca a categoria e Esc devolve o foco ao botão Editar", async () => {
+  it("editar foca a categoria e Esc fecha o modal sem salvar", async () => {
     buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel]));
     montar();
     await screen.findByText("Rua da Aurora");
@@ -219,10 +220,10 @@ describe("MinhasOcorrencias", () => {
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
 
     expect(document.activeElement).toBe(screen.getByLabelText("Categoria"));
-    expect(screen.getByRole("form", { name: "Editar ocorrência em Rua da Aurora" })).toBeTruthy();
 
-    fireEvent.keyDown(screen.getByLabelText("Categoria"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Editar" })));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(editarOcorrencia).not.toHaveBeenCalled();
   });
 });

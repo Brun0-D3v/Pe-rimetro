@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMinhasAvaliacoes } from "../../hooks/useMinhasAvaliacoes";
+import { renderComToast } from "../../test/renderComToast";
 import { excluirMinhaAvaliacao } from "../../services/avaliacaoService";
 import MinhasAvaliacoes from "./MinhasAvaliacoes";
 
@@ -36,11 +36,7 @@ function montar(estado) {
     remover: vi.fn(),
     ...estado,
   });
-  return render(
-    <MemoryRouter>
-      <MinhasAvaliacoes />
-    </MemoryRouter>
-  );
+  return renderComToast(<MinhasAvaliacoes />, { rota: "/" });
 }
 
 describe("MinhasAvaliacoes", () => {
@@ -93,20 +89,23 @@ describe("MinhasAvaliacoes", () => {
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
   });
 
-  it("excluir pede confirmação, chama a API com o trecho e remove o item", async () => {
+  it("excluir abre o modal, chama a API com o trecho, remove o item e avisa", async () => {
     const remover = vi.fn();
     excluirMinhaAvaliacao.mockResolvedValue({ id: "t1" });
     montar({ itens: [avaliacao], total: 1, remover });
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
-    expect(screen.getByText(/O índice do trecho será recalculado sem ela/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+    const dialogo = screen.getByRole("dialog", { name: "Excluir avaliação" });
+    expect(dialogo.textContent).toContain("O índice do trecho será recalculado sem ela");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar exclusão" }));
 
     await waitFor(() => expect(remover).toHaveBeenCalledWith("a1"));
     expect(excluirMinhaAvaliacao).toHaveBeenCalledWith("t1");
+    expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Avaliação excluída.");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("falha ao excluir mostra o erro e mantém o item", async () => {
+  it("falha ao excluir mantém o modal e o item e mostra o erro como aviso", async () => {
     const remover = vi.fn();
     excluirMinhaAvaliacao.mockRejectedValue(new Error("rede"));
     montar({ itens: [avaliacao], total: 1, remover });
@@ -114,7 +113,9 @@ describe("MinhasAvaliacoes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
 
-    expect(await screen.findByText("Não foi possível excluir a avaliação. Tente novamente.")).toBeTruthy();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("Não foi possível excluir a avaliação. Tente novamente.");
+    expect(screen.getByRole("dialog", { name: "Excluir avaliação" })).toBeTruthy();
     expect(remover).not.toHaveBeenCalled();
   });
 });
