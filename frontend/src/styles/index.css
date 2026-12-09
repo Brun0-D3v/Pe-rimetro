@@ -112,7 +112,8 @@ dialog.modal-perimetro {
   color: var(--color-texto);
   box-shadow: 0 20px 50px rgb(0 0 0 / 0.45);
   opacity: 1;
-  transform: scale(1);
+  /* Sem transform em repouso: com transform o diálogo viraria o bloco de contenção dos avisos (position: fixed). */
+  transform: none;
   transition:
     opacity var(--transition-duration-fast) var(--ease-reveal),
     transform var(--transition-duration-fast) var(--ease-reveal);

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { registrarHost, removerHost } from "../../context/hostDeAvisos";
 
 // <dialog> nativo com showModal(): o navegador cuida da camada superior, do fundo inerte e do foco preso.
 // O conteúdo só existe enquanto aberto (a saída é instantânea; a entrada é animada no CSS).
@@ -13,13 +14,21 @@ export default function Modal({ aberto, titulo, onFechar, children, acoes, bloqu
     if (aberto && !dialogo.open) {
       focoAnterior.current = document.activeElement;
       dialogo.showModal();
+      registrarHost(dialogo);
       focoInicialRef?.current?.focus();
     } else if (!aberto && dialogo.open) {
+      removerHost(dialogo);
       dialogo.close();
       focoAnterior.current?.focus?.();
       focoAnterior.current = null;
     }
   }, [aberto, focoInicialRef]);
+
+  // Ao desmontar com o diálogo aberto, tira-o da pilha de hosts dos avisos.
+  useEffect(() => {
+    const dialogo = refDialogo.current;
+    return () => removerHost(dialogo);
+  }, []);
 
   function pedirFechamento() {
     if (!bloqueado) onFechar();
