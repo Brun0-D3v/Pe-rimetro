@@ -100,3 +100,32 @@ body {
   --color-texto-mute: var(--raw-neutro-600);
   --color-hover-surface: rgb(0 0 0 / 0.05);
 }
+
+/* Modal (<dialog>): entrada com fade + escala; fundo escurecido com desfoque leve. */
+dialog.modal-perimetro {
+  width: min(32rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-base-4);
+  border-radius: 1rem;
+  background: var(--color-base-3);
+  color: var(--color-texto);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.45);
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--transition-duration-fast) var(--ease-reveal),
+    transform var(--transition-duration-fast) var(--ease-reveal);
+}
+
+dialog.modal-perimetro::backdrop {
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(2px);
+}
+
+@starting-style {
+  dialog.modal-perimetro[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
