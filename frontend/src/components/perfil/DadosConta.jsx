@@ -5,6 +5,7 @@ import Card from "../ui/Card";
 import CampoTexto from "../ui/CampoTexto";
 import { LIMITES_CONTA } from "../../config/authConfig";
 import { useAuth } from "../../hooks/useAuth";
+import { useToast } from "../../hooks/useToast";
 import { atualizarPerfil } from "../../services/authService";
 import { validarPerfil } from "../../utils/validacaoAuth";
 
@@ -13,11 +14,10 @@ const MENSAGEM_SEM_CONEXAO = "Não foi possível salvar. Verifique a conexão e 
 
 export default function DadosConta() {
   const { usuario, atualizarUsuario } = useAuth();
+  const toast = useToast();
   const [nome, setNome] = useState(usuario?.nome ?? "");
   const [regiao, setRegiao] = useState(usuario?.regiaoAtuacao ?? "");
   const [erros, setErros] = useState({});
-  const [erroServidor, setErroServidor] = useState(null);
-  const [salvo, setSalvo] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
   if (!usuario) return null;
@@ -27,8 +27,6 @@ export default function DadosConta() {
 
   async function enviar(evento) {
     evento.preventDefault();
-    setSalvo(false);
-    setErroServidor(null);
     const encontrados = validarPerfil({ nome });
     setErros(encontrados);
     if (encontrados.nome) {
@@ -42,9 +40,9 @@ export default function DadosConta() {
       atualizarUsuario(atualizado);
       setNome(atualizado.nome);
       setRegiao(atualizado.regiaoAtuacao ?? "");
-      setSalvo(true);
+      toast.sucesso("Perfil atualizado.");
     } catch (falha) {
-      setErroServidor(falha.response?.data?.mensagem ?? MENSAGEM_SEM_CONEXAO);
+      toast.erro(falha.response?.data?.mensagem ?? MENSAGEM_SEM_CONEXAO);
     } finally {
       setSalvando(false);
     }
@@ -71,10 +69,7 @@ export default function DadosConta() {
           autoComplete="name"
           maxLength={LIMITES_CONTA.nomeMax}
           value={nome}
-          onChange={(evento) => {
-            setNome(evento.target.value);
-            setSalvo(false);
-          }}
+          onChange={(evento) => setNome(evento.target.value)}
           erro={erros.nome}
         />
 
@@ -85,27 +80,11 @@ export default function DadosConta() {
           autoComplete="address-level2"
           maxLength={LIMITES_CONTA.regiaoMax}
           value={regiao}
-          onChange={(evento) => {
-            setRegiao(evento.target.value);
-            setSalvo(false);
-          }}
+          onChange={(evento) => setRegiao(evento.target.value)}
           ajuda="Bairro ou cidade onde você costuma caminhar. Só você vê."
         />
 
-        <div aria-live="polite">
-          {salvo && (
-            <p role="status" className="text-sm text-texto">
-              Perfil atualizado.
-            </p>
-          )}
-          {erroServidor && (
-            <p role="alert" className="text-sm text-indice-ruim">
-              {erroServidor}
-            </p>
-          )}
-        </div>
-
-        <Button type="submit" disabled={salvando || !alterado}>
+        <Button type="submit" disabled={!alterado} carregando={salvando}>
           {salvando ? "Salvando..." : "Salvar alterações"}
         </Button>
       </form>

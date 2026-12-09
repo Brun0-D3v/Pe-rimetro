@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderComToast } from "../../test/renderComToast";
 import { buscarMinhaAvaliacao, enviarAvaliacao, excluirMinhaAvaliacao } from "../../services/avaliacaoService";
 import FormularioAvaliacao from "./FormularioAvaliacao";
 
@@ -27,7 +28,7 @@ describe("FormularioAvaliacao", () => {
   it("sem avaliação anterior mostra o envio normal", async () => {
     buscarMinhaAvaliacao.mockResolvedValue(null);
 
-    render(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
+    renderComToast(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
 
     expect(await screen.findByRole("button", { name: "Enviar avaliação" })).toBeTruthy();
     expect(screen.queryByText(/substitui a sua avaliação anterior/i)).toBeNull();
@@ -36,7 +37,7 @@ describe("FormularioAvaliacao", () => {
   it("com avaliação anterior preenche as notas e avisa que vai substituir", async () => {
     buscarMinhaAvaliacao.mockResolvedValue(anterior);
 
-    render(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
+    renderComToast(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
 
     expect(await screen.findByRole("button", { name: "Atualizar avaliação" })).toBeTruthy();
     expect(screen.getByText(/substitui a sua avaliação anterior/i)).toBeTruthy();
@@ -49,7 +50,7 @@ describe("FormularioAvaliacao", () => {
     enviarAvaliacao.mockResolvedValue({ substituida: true, trecho: { id: "t1", indiceAtual: 7 } });
     const aoConcluir = vi.fn();
 
-    render(<FormularioAvaliacao trechoId="t1" aoConcluir={aoConcluir} aoCancelar={vi.fn()} />);
+    renderComToast(<FormularioAvaliacao trechoId="t1" aoConcluir={aoConcluir} aoCancelar={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Atualizar avaliação" }));
 
     await waitFor(() => expect(aoConcluir).toHaveBeenCalledWith({ id: "t1", indiceAtual: 7 }, { substituida: true }));
@@ -58,23 +59,23 @@ describe("FormularioAvaliacao", () => {
   it("sem avaliação anterior não oferece excluir", async () => {
     buscarMinhaAvaliacao.mockResolvedValue(null);
 
-    render(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
+    renderComToast(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
 
     await screen.findByRole("button", { name: "Enviar avaliação" });
     expect(screen.queryByRole("button", { name: "Excluir minha avaliação" })).toBeNull();
   });
 
-  it("excluir pede confirmação e, confirmado, repassa o trecho como excluída", async () => {
+  it("excluir abre o diálogo e, confirmado, repassa o trecho como excluída", async () => {
     buscarMinhaAvaliacao.mockResolvedValue(anterior);
     excluirMinhaAvaliacao.mockResolvedValue({ id: "t1", indiceAtual: null, totalAvaliacoes: 0 });
     const aoConcluir = vi.fn();
 
-    render(<FormularioAvaliacao trechoId="t1" aoConcluir={aoConcluir} aoCancelar={vi.fn()} />);
+    renderComToast(<FormularioAvaliacao trechoId="t1" aoConcluir={aoConcluir} aoCancelar={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Excluir minha avaliação" }));
 
-    expect(screen.getByText(/O índice será recalculado sem ela/)).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Manter avaliação" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+    const dialogo = screen.getByRole("dialog", { name: "Excluir avaliação" });
+    expect(within(dialogo).getByText(/O índice será recalculado sem ela/)).toBeTruthy();
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar exclusão" }));
 
     await waitFor(() =>
       expect(aoConcluir).toHaveBeenCalledWith({ id: "t1", indiceAtual: null, totalAvaliacoes: 0 }, { excluida: true })
@@ -82,31 +83,42 @@ describe("FormularioAvaliacao", () => {
     expect(excluirMinhaAvaliacao).toHaveBeenCalledWith("t1");
   });
 
-  it("manter avaliação (ou Esc) fecha a confirmação sem excluir e devolve o foco", async () => {
+  it("cancelar o diálogo fecha sem excluir", async () => {
     buscarMinhaAvaliacao.mockResolvedValue(anterior);
 
-    render(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
+    renderComToast(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Excluir minha avaliação" }));
-    fireEvent.click(screen.getByRole("button", { name: "Manter avaliação" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Excluir avaliação" })).getByRole("button", { name: "Cancelar" }));
 
-    expect(screen.queryByText(/O índice será recalculado sem ela/)).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Excluir minha avaliação" }));
-
-    fireEvent.click(screen.getByRole("button", { name: "Excluir minha avaliação" }));
-    fireEvent.keyDown(screen.getByRole("button", { name: "Manter avaliação" }), { key: "Escape" });
-    expect(screen.queryByText(/O índice será recalculado sem ela/)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(excluirMinhaAvaliacao).not.toHaveBeenCalled();
   });
 
-  it("falha ao excluir mostra a mensagem do servidor", async () => {
+  it("falha ao excluir avisa com a mensagem do servidor e mantém o diálogo", async () => {
     buscarMinhaAvaliacao.mockResolvedValue(anterior);
     excluirMinhaAvaliacao.mockRejectedValue({ response: { data: { mensagem: "Você ainda não avaliou este trecho" } } });
 
-    render(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
+    renderComToast(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Excluir minha avaliação" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
 
-    expect(await screen.findByText("Você ainda não avaliou este trecho")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Você ainda não avaliou este trecho")
+    );
     expect(screen.getByRole("button", { name: "Confirmar exclusão" }).disabled).toBe(false);
+  });
+
+  it("falha ao enviar avisa por toast", async () => {
+    buscarMinhaAvaliacao.mockResolvedValue(null);
+    enviarAvaliacao.mockRejectedValue({});
+
+    renderComToast(<FormularioAvaliacao trechoId="t1" aoConcluir={vi.fn()} aoCancelar={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Enviar avaliação" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain(
+        "Não foi possível enviar a avaliação. Verifique a conexão e tente novamente."
+      )
+    );
   });
 });

@@ -7,6 +7,7 @@ import GraficoHistorico from "../components/dashboard/GraficoHistorico";
 import OcorrenciasDoDashboard from "../components/dashboard/OcorrenciasDoDashboard";
 import TrechosCriticos from "../components/dashboard/TrechosCriticos";
 import Button from "../components/ui/Button";
+import Skeleton from "../components/ui/Skeleton";
 import { rotuloDaDimensao } from "../config/dashboardConfig";
 import { corDoTrecho, formatarIndice, rotuloDaClassificacao, tomDaClassificacao } from "../config/indiceConfig";
 import { useCategorias } from "../hooks/useCategorias";
@@ -52,7 +53,11 @@ export default function Dashboard() {
         </div>
       )}
 
-      {carregando && !indicadores && <p className="text-sm text-texto-mute">Carregando indicadores...</p>}
+      {carregando && !indicadores && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Skeleton variante="cartao" quantidade={4} className="contents!" />
+        </div>
+      )}
 
       {indicadores && (
         <div

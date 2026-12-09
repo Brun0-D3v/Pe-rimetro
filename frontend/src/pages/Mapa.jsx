@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import Card from "../components/ui/Card";
 import MapaMapLibre from "../components/mapa/MapaMapLibre";
@@ -9,11 +10,14 @@ import LegendaMapa from "../components/mapa/LegendaMapa";
 import AvisoLocalizacao from "../components/mapa/AvisoLocalizacao";
 import CamadaDesenhoTrecho from "../components/mapa/CamadaDesenhoTrecho";
 import PainelNovoTrecho from "../components/mapa/PainelNovoTrecho";
+import ModalExplicacaoLocalizacao from "../components/mapa/ModalExplicacaoLocalizacao";
 import { ThemeProvider, useTheme } from "../context/ThemeContext";
 import ConviteLogin from "../components/mapa/ConviteLogin";
 import { useAuth } from "../hooks/useAuth";
 import { useDesenhoTrecho } from "../hooks/useDesenhoTrecho";
+import { useExplicacaoLocalizacao } from "../hooks/useExplicacaoLocalizacao";
 import { useLocalizacao } from "../hooks/useLocalizacao";
+import { useToast } from "../hooks/useToast";
 import { useContagemOcorrencias } from "../hooks/useContagemOcorrencias";
 import { useTrechos } from "../hooks/useTrechos";
 import { useRegioes } from "../hooks/useRegioes";
@@ -53,7 +57,7 @@ function MapaConteudo() {
   const [conviteLogin, setConviteLogin] = useState(false);
   const [desenhando, setDesenhando] = useState(false);
   const [salvandoTrecho, setSalvandoTrecho] = useState(false);
-  const [erroTrecho, setErroTrecho] = useState(null);
+  const toast = useToast();
   const desenho = useDesenhoTrecho();
 
   const { posicao: posicaoUsuario, precisao, estado: estadoLocalizacao, erro: erroLocalizacao, ativar } =
@@ -61,13 +65,18 @@ function MapaConteudo() {
   const [pedidoCentralizar, setPedidoCentralizar] = useState(0);
   const aguardandoPrimeiroFix = useRef(false);
 
+  const iniciarLocalizacao = useCallback(() => {
+    aguardandoPrimeiroFix.current = true;
+    ativar();
+  }, [ativar]);
+  const explicacao = useExplicacaoLocalizacao(iniciarLocalizacao);
+
   function aoLocalizar() {
     if (estadoLocalizacao === "ativo" && posicaoUsuario) {
       setPedidoCentralizar((atual) => atual + 1);
       return;
     }
-    aguardandoPrimeiroFix.current = true;
-    ativar();
+    explicacao.pedir();
   }
 
   useEffect(() => {
@@ -101,7 +110,6 @@ function MapaConteudo() {
 
   function encerrarDesenho() {
     setDesenhando(false);
-    setErroTrecho(null);
     desenho.limpar();
   }
 
@@ -121,7 +129,6 @@ function MapaConteudo() {
 
   async function salvarTrecho({ nome, regiaoId }) {
     setSalvandoTrecho(true);
-    setErroTrecho(null);
     try {
       const centro = pontoMedio(desenho.pontos);
       const novoTrecho = await criarTrecho({
@@ -134,8 +141,9 @@ function MapaConteudo() {
       adicionarTrecho(novoTrecho);
       setTrechoSelecionado(novoTrecho);
       encerrarDesenho();
+      toast.sucesso("Trecho criado.");
     } catch (falha) {
-      setErroTrecho(
+      toast.erro(
         falha.response?.data?.mensagem ?? "Não foi possível salvar o trecho. Verifique a conexão e tente novamente."
       );
     } finally {
@@ -150,10 +158,14 @@ function MapaConteudo() {
 
   if (carregando && trechos.length === 0) {
     return (
-      <Card>
-        <h1 className="text-xl font-semibold">Mapa</h1>
-        <p className="mt-2 text-texto-mute">Carregando trechos...</p>
-      </Card>
+      <div className="relative h-[calc(100dvh-8rem)] w-full overflow-hidden rounded-2xl bg-base-3">
+        <h1 className="sr-only">Mapa</h1>
+        <div className="absolute inset-0 animate-pulse bg-base-4/40" aria-hidden="true" />
+        <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-texto-mute">
+          <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+          Carregando trechos...
+        </div>
+      </div>
     );
   }
 
@@ -235,13 +247,18 @@ function MapaConteudo() {
           regiaoSugeridaId={regiaoMaisProxima(desenho.pontos, trechos)}
           regiaoTravadaId={regiaoSelecionadaId}
           salvando={salvandoTrecho}
-          erro={erroTrecho}
           aoDesfazer={desenho.desfazerPonto}
           aoLimpar={desenho.limpar}
           aoCancelar={encerrarDesenho}
           aoSalvar={salvarTrecho}
         />
       )}
+
+      <ModalExplicacaoLocalizacao
+        aberto={explicacao.aberto}
+        onPermitir={explicacao.permitir}
+        onRecusar={explicacao.recusar}
+      />
 
       <PainelDetalheTrecho
         key={trechoSelecionado?.id}

@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MAX_DESCRICAO } from "../../config/ocorrenciaConfig";
 import { useCategorias } from "../../hooks/useCategorias";
 import { useImagemAutenticada } from "../../hooks/useImagemAutenticada";
 import { useMinhasOcorrencias } from "../../hooks/useMinhasOcorrencias";
+import { useToast } from "../../hooks/useToast";
 import { editarOcorrencia, excluirOcorrencia } from "../../services/ocorrenciaService";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
+import Modal from "../ui/Modal";
+import ModalConfirmacao from "../ui/ModalConfirmacao";
+import Skeleton from "../ui/Skeleton";
 
 const classeCampo = "w-full rounded-lg border border-base-4 bg-base-2 px-3 py-2 text-sm text-texto";
 const classeRotulo = "text-xs font-semibold uppercase tracking-wide text-texto-mute";
@@ -40,130 +44,119 @@ function Miniatura({ fotoId, categoria }) {
   );
 }
 
-function FormularioEdicao({ ocorrencia, aoSalvar, aoCancelar }) {
-  const { categorias } = useCategorias();
+function EdicaoOcorrencia({ ocorrencia, categorias, aberto, aoFechar, aoSalvar }) {
+  const toast = useToast();
   const [categoriaId, setCategoriaId] = useState(ocorrencia.categoria.id);
   const [descricao, setDescricao] = useState(ocorrencia.descricao ?? "");
   const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState(null);
+  const [abertoAnterior, setAbertoAnterior] = useState(aberto);
   const idCategoria = `edicao-categoria-${ocorrencia.id}`;
   const idDescricao = `edicao-descricao-${ocorrencia.id}`;
+  const idFormulario = `edicao-formulario-${ocorrencia.id}`;
   const refCategoria = useRef(null);
 
-  useEffect(() => {
-    refCategoria.current?.focus();
-  }, []);
+  // Cada abertura do modal recomeça dos valores atuais da ocorrência.
+  if (aberto !== abertoAnterior) {
+    setAbertoAnterior(aberto);
+    if (aberto) {
+      setCategoriaId(ocorrencia.categoria.id);
+      setDescricao(ocorrencia.descricao ?? "");
+    }
+  }
 
   async function salvar(evento) {
     evento.preventDefault();
     setSalvando(true);
-    setErro(null);
     try {
       const salva = await editarOcorrencia(ocorrencia.id, { categoriaId, descricao });
       // O servidor normaliza a descrição (trim, vazio vira nulo): usa a resposta, não o texto digitado.
       const categoria =
         salva?.categoria ?? categorias.find((c) => c.id === categoriaId) ?? ocorrencia.categoria;
       aoSalvar({ categoria, descricao: salva ? salva.descricao : descricao });
+      toast.sucesso("Ocorrência atualizada.");
     } catch (e) {
-      setErro(mensagemDeErro(e, "Não foi possível salvar a alteração. Tente novamente."));
+      toast.erro(mensagemDeErro(e, "Não foi possível salvar a alteração. Tente novamente."));
+    } finally {
       setSalvando(false);
     }
   }
 
   return (
-    <form
-      onSubmit={salvar}
-      aria-label={`Editar ocorrência em ${ocorrencia.trechoNome}`}
-      onKeyDown={(evento) => {
-        if (evento.key === "Escape" && !salvando) aoCancelar();
-      }}
-      className="mt-3 flex flex-col gap-3"
+    <Modal
+      aberto={aberto}
+      titulo="Editar ocorrência"
+      onFechar={aoFechar}
+      bloqueado={salvando}
+      focoInicialRef={refCategoria}
+      acoes={
+        <>
+          <Button type="button" variante="secundario" onClick={aoFechar} disabled={salvando}>
+            Cancelar
+          </Button>
+          <Button type="submit" form={idFormulario} carregando={salvando}>
+            {salvando ? "Salvando..." : "Salvar"}
+          </Button>
+        </>
+      }
     >
-      <div className="flex flex-col gap-1">
-        <label htmlFor={idCategoria} className={classeRotulo}>
-          Categoria
-        </label>
-        <select
-          id={idCategoria}
-          ref={refCategoria}
-          value={categoriaId}
-          onChange={(e) => setCategoriaId(e.target.value)}
-          className={classeCampo}
-        >
-          {!categorias.some((c) => c.id === ocorrencia.categoria.id) && (
-            <option value={ocorrencia.categoria.id}>{ocorrencia.categoria.nome}</option>
-          )}
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={idDescricao} className={classeRotulo}>
-          Descrição
-        </label>
-        <textarea
-          id={idDescricao}
-          value={descricao}
-          maxLength={MAX_DESCRICAO}
-          rows={3}
-          onChange={(e) => setDescricao(e.target.value)}
-          className={classeCampo}
-        />
-      </div>
-      {erro && (
-        <p role="alert" className="text-sm text-indice-ruim">
-          {erro}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={salvando}>
-          {salvando ? "Salvando..." : "Salvar"}
-        </Button>
-        <Button type="button" variante="secundario" onClick={aoCancelar} disabled={salvando}>
-          Cancelar
-        </Button>
-      </div>
-    </form>
+      <form id={idFormulario} onSubmit={salvar} className="flex flex-col gap-3">
+        <p className="text-xs text-texto-mute">{ocorrencia.trechoNome}</p>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={idCategoria} className={classeRotulo}>
+            Categoria
+          </label>
+          <select
+            id={idCategoria}
+            ref={refCategoria}
+            value={categoriaId}
+            onChange={(e) => setCategoriaId(e.target.value)}
+            className={classeCampo}
+          >
+            {!categorias.some((c) => c.id === ocorrencia.categoria.id) && (
+              <option value={ocorrencia.categoria.id}>{ocorrencia.categoria.nome}</option>
+            )}
+            {categorias.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={idDescricao} className={classeRotulo}>
+            Descrição
+          </label>
+          <textarea
+            id={idDescricao}
+            value={descricao}
+            maxLength={MAX_DESCRICAO}
+            rows={3}
+            onChange={(e) => setDescricao(e.target.value)}
+            className={classeCampo}
+          />
+        </div>
+      </form>
+    </Modal>
   );
 }
 
-function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
-  const [modo, setModo] = useState("ver"); // "ver" | "editar" | "confirmar"
+function ItemOcorrencia({ ocorrencia, categorias, aoEditar, aoExcluir }) {
+  const toast = useToast();
+  const [editando, setEditando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
-  const [erro, setErro] = useState(null);
   const visivel = ocorrencia.status === "VISIVEL";
-  const refBotaoEditar = useRef(null);
-  const refBotaoExcluir = useRef(null);
-  const refCancelarExclusao = useRef(null);
-  // Botão que abriu a edição/confirmação: recebe o foco de volta quando ela fecha.
-  const focoAoVoltar = useRef(null);
-  const idPergunta = `excluir-pergunta-${ocorrencia.id}`;
-
-  function abrir(novoModo, origem) {
-    focoAoVoltar.current = origem;
-    setModo(novoModo);
-  }
-
-  useEffect(() => {
-    if (modo === "confirmar") {
-      refCancelarExclusao.current?.focus();
-    } else if (modo === "ver" && focoAoVoltar.current) {
-      focoAoVoltar.current.current?.focus();
-      focoAoVoltar.current = null;
-    }
-  }, [modo]);
 
   async function confirmarExclusao() {
     setExcluindo(true);
-    setErro(null);
     try {
       await excluirOcorrencia(ocorrencia.id);
+      setConfirmando(false);
+      toast.sucesso("Ocorrência excluída.");
       aoExcluir(ocorrencia.id);
     } catch (e) {
-      setErro(mensagemDeErro(e, "Não foi possível excluir a ocorrência. Tente novamente."));
+      toast.erro(mensagemDeErro(e, "Não foi possível excluir a ocorrência. Tente novamente."));
+    } finally {
       setExcluindo(false);
     }
   }
@@ -180,59 +173,13 @@ function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
         <Badge tom={visivel ? "bom" : "ruim"}>{visivel ? "Visível" : "Oculta pela moderação"}</Badge>
       </div>
 
-      {modo === "editar" ? (
-        <FormularioEdicao
-          ocorrencia={ocorrencia}
-          aoCancelar={() => setModo("ver")}
-          aoSalvar={(alteracoes) => {
-            aoEditar(ocorrencia.id, alteracoes);
-            setModo("ver");
-          }}
-        />
-      ) : (
-        <>
-          {ocorrencia.descricao && <p className="mt-2 text-sm text-texto">{ocorrencia.descricao}</p>}
-          {ocorrencia.fotos.length > 0 && (
-            <div className="mt-3 flex gap-2">
-              {ocorrencia.fotos.map((foto) => (
-                <Miniatura key={foto.id} fotoId={foto.id} categoria={ocorrencia.categoria.nome} />
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {modo === "confirmar" && (
-        <div
-          role="group"
-          aria-labelledby={idPergunta}
-          onKeyDown={(evento) => {
-            if (evento.key === "Escape" && !excluindo) setModo("ver");
-          }}
-          className="mt-3 rounded-lg bg-base-2 p-3 text-sm text-texto"
-        >
-          <p id={idPergunta}>Excluir esta ocorrência? Essa ação não pode ser desfeita.</p>
-          <div className="mt-2 flex gap-2">
-            <Button type="button" onClick={confirmarExclusao} disabled={excluindo}>
-              {excluindo ? "Excluindo..." : "Confirmar exclusão"}
-            </Button>
-            <Button
-              type="button"
-              variante="secundario"
-              ref={refCancelarExclusao}
-              onClick={() => setModo("ver")}
-              disabled={excluindo}
-            >
-              Cancelar
-            </Button>
-          </div>
+      {ocorrencia.descricao && <p className="mt-2 text-sm text-texto">{ocorrencia.descricao}</p>}
+      {ocorrencia.fotos.length > 0 && (
+        <div className="mt-3 flex gap-2">
+          {ocorrencia.fotos.map((foto) => (
+            <Miniatura key={foto.id} fotoId={foto.id} categoria={ocorrencia.categoria.nome} />
+          ))}
         </div>
-      )}
-
-      {erro && (
-        <p role="alert" className="mt-2 text-sm text-indice-ruim">
-          {erro}
-        </p>
       )}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -242,17 +189,38 @@ function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
         >
           Ver no mapa
         </Link>
-        {visivel && modo === "ver" && (
+        {visivel && (
           <div className="flex gap-2">
-            <Button type="button" variante="fantasma" ref={refBotaoEditar} onClick={() => abrir("editar", refBotaoEditar)}>
+            <Button type="button" variante="fantasma" onClick={() => setEditando(true)}>
               Editar
             </Button>
-            <Button type="button" variante="fantasma" ref={refBotaoExcluir} onClick={() => abrir("confirmar", refBotaoExcluir)}>
+            <Button type="button" variante="fantasma" onClick={() => setConfirmando(true)}>
               Excluir
             </Button>
           </div>
         )}
       </div>
+
+      <EdicaoOcorrencia
+        ocorrencia={ocorrencia}
+        categorias={categorias}
+        aberto={editando}
+        aoFechar={() => setEditando(false)}
+        aoSalvar={(alteracoes) => {
+          aoEditar(ocorrencia.id, alteracoes);
+          setEditando(false);
+        }}
+      />
+      <ModalConfirmacao
+        aberto={confirmando}
+        titulo="Excluir ocorrência"
+        mensagem="Excluir esta ocorrência? Essa ação não pode ser desfeita."
+        textoConfirmar="Confirmar exclusão"
+        perigosa
+        ocupado={excluindo}
+        onConfirmar={confirmarExclusao}
+        onCancelar={() => setConfirmando(false)}
+      />
     </li>
   );
 }
@@ -271,6 +239,7 @@ export default function MinhasOcorrencias() {
     remover,
     atualizar,
   } = useMinhasOcorrencias();
+  const { categorias } = useCategorias();
 
   return (
     <Card>
@@ -293,7 +262,7 @@ export default function MinhasOcorrencias() {
         </div>
       </div>
 
-      {carregando && itens.length === 0 && <p className="mt-4 text-sm text-texto-mute">Carregando...</p>}
+      {carregando && itens.length === 0 && <Skeleton variante="item" quantidade={3} className="mt-4" />}
 
       {erro && (
         <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-indice-ruim">
@@ -311,14 +280,20 @@ export default function MinhasOcorrencias() {
       {itens.length > 0 && (
         <ul className="mt-4 flex flex-col gap-3">
           {itens.map((ocorrencia) => (
-            <ItemOcorrencia key={ocorrencia.id} ocorrencia={ocorrencia} aoEditar={atualizar} aoExcluir={remover} />
+            <ItemOcorrencia
+              key={ocorrencia.id}
+              ocorrencia={ocorrencia}
+              categorias={categorias}
+              aoEditar={atualizar}
+              aoExcluir={remover}
+            />
           ))}
         </ul>
       )}
 
       {temMais && !erro && (
         <div className="mt-4">
-          <Button variante="secundario" onClick={carregarMais} disabled={carregando}>
+          <Button variante="secundario" onClick={carregarMais} carregando={carregando}>
             {carregando ? "Carregando..." : "Carregar mais"}
           </Button>
         </div>

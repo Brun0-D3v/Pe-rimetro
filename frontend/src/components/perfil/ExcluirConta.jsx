@@ -1,43 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { useToast } from "../../hooks/useToast";
 import { excluirConta } from "../../services/usuarioService";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
 import CampoTexto from "../ui/CampoTexto";
+import ModalConfirmacao from "../ui/ModalConfirmacao";
 
 const MENSAGEM_SEM_CONEXAO = "Não foi possível excluir a conta. Verifique a conexão e tente novamente.";
 
 export default function ExcluirConta() {
   const { encerrarSessao } = useAuth();
   const navegar = useNavigate();
+  const toast = useToast();
   const [aberto, setAberto] = useState(false);
   const [senha, setSenha] = useState("");
   const [erroSenha, setErroSenha] = useState(null);
-  const [erroServidor, setErroServidor] = useState(null);
   const [excluindo, setExcluindo] = useState(false);
-  const refBotaoAbrir = useRef(null);
-  const jaAbriu = useRef(false);
-
-  useEffect(() => {
-    if (aberto) {
-      jaAbriu.current = true;
-      document.getElementById("excluir-senha")?.focus();
-    } else if (jaAbriu.current) {
-      refBotaoAbrir.current?.focus();
-    }
-  }, [aberto]);
 
   function fechar() {
     setAberto(false);
     setSenha("");
     setErroSenha(null);
-    setErroServidor(null);
   }
 
-  async function confirmar(evento) {
-    evento.preventDefault();
-    setErroServidor(null);
+  async function confirmar() {
     if (!senha) {
       setErroSenha("Informe sua senha.");
       document.getElementById("excluir-senha")?.focus();
@@ -50,7 +38,7 @@ export default function ExcluirConta() {
       encerrarSessao("Sua conta foi excluída.");
       navegar("/entrar", { replace: true });
     } catch (falha) {
-      setErroServidor(falha.response?.data?.mensagem ?? MENSAGEM_SEM_CONEXAO);
+      toast.erro(falha.response?.data?.mensagem ?? MENSAGEM_SEM_CONEXAO);
       setExcluindo(false);
     }
   }
@@ -65,20 +53,28 @@ export default function ExcluirConta() {
         <li>Essa ação não pode ser desfeita.</li>
       </ul>
 
-      {!aberto ? (
-        <div className="mt-4">
-          <Button type="button" variante="secundario" ref={refBotaoAbrir} onClick={() => setAberto(true)}>
-            Quero excluir minha conta
-          </Button>
-        </div>
-      ) : (
+      <div className="mt-4">
+        <Button type="button" variante="secundario" onClick={() => setAberto(true)}>
+          Quero excluir minha conta
+        </Button>
+      </div>
+
+      <ModalConfirmacao
+        aberto={aberto}
+        titulo="Excluir conta"
+        mensagem="Seus dados pessoais serão apagados e suas contribuições continuam no mapa, sem o seu nome. Essa ação não pode ser desfeita."
+        textoConfirmar="Excluir minha conta definitivamente"
+        perigosa
+        ocupado={excluindo}
+        onConfirmar={confirmar}
+        onCancelar={fechar}
+      >
         <form
-          onSubmit={confirmar}
-          noValidate
-          onKeyDown={(evento) => {
-            if (evento.key === "Escape" && !excluindo) fechar();
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            confirmar();
           }}
-          className="mt-4 flex flex-col gap-4"
+          noValidate
         >
           <CampoTexto
             id="excluir-senha"
@@ -89,21 +85,8 @@ export default function ExcluirConta() {
             onChange={(evento) => setSenha(evento.target.value)}
             erro={erroSenha}
           />
-          {erroServidor && (
-            <p role="alert" className="text-sm text-indice-ruim">
-              {erroServidor}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={excluindo}>
-              {excluindo ? "Excluindo..." : "Excluir minha conta definitivamente"}
-            </Button>
-            <Button type="button" variante="secundario" onClick={fechar} disabled={excluindo}>
-              Cancelar
-            </Button>
-          </div>
         </form>
-      )}
+      </ModalConfirmacao>
     </Card>
   );
 }

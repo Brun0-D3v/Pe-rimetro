@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "../../context/ToastContext";
 import { useAuth } from "../../hooks/useAuth";
 import PainelDetalheTrecho from "./PainelDetalheTrecho";
 
@@ -42,13 +43,19 @@ const trecho = {
 function montar(auth, trechoExibido = trecho, aoReportado = () => {}) {
   useAuth.mockReturnValue(auth);
   const criarElemento = () => (
-    <MemoryRouter>
-      <PainelDetalheTrecho trecho={trechoExibido} aoFechar={() => {}} aoAvaliado={() => {}} aoReportado={aoReportado} />
-    </MemoryRouter>
+    <ToastProvider>
+      <MemoryRouter>
+        <PainelDetalheTrecho trecho={trechoExibido} aoFechar={() => {}} aoAvaliado={() => {}} aoReportado={aoReportado} />
+      </MemoryRouter>
+    </ToastProvider>
   );
   const resultado = render(criarElemento());
   // Elemento novo a cada vez: reaproveitar o mesmo faria o React pular a renderização.
   return { ...resultado, remontar: () => resultado.rerender(criarElemento()) };
+}
+
+function avisos() {
+  return within(screen.getByRole("region", { name: "Avisos" }));
 }
 
 describe("PainelDetalheTrecho e o login", () => {
@@ -108,7 +115,7 @@ describe("PainelDetalheTrecho e o login", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "concluir" }));
     expect(aoReportado).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Ocorrência registrada. Obrigado!")).toBeTruthy();
+    expect(avisos().getByText("Ocorrência registrada. Obrigado!")).toBeTruthy();
     expect(screen.queryByText("formulário de ocorrência")).toBeNull();
   });
 
@@ -130,7 +137,7 @@ describe("PainelDetalheTrecho e o login", () => {
     fireEvent.click(screen.getByRole("button", { name: "Avaliar este trecho" }));
     fireEvent.click(screen.getByRole("button", { name: "concluir avaliação nova" }));
 
-    expect(screen.getByText("Avaliação enviada. Obrigado!")).toBeTruthy();
+    expect(avisos().getByText("Avaliação enviada. Obrigado!")).toBeTruthy();
   });
 
   it("avaliação substituída confirma com a mensagem de atualização", () => {
@@ -139,7 +146,7 @@ describe("PainelDetalheTrecho e o login", () => {
     fireEvent.click(screen.getByRole("button", { name: "Avaliar este trecho" }));
     fireEvent.click(screen.getByRole("button", { name: "concluir avaliação substituída" }));
 
-    expect(screen.getByText("Avaliação atualizada. Obrigado!")).toBeTruthy();
+    expect(avisos().getByText("Avaliação atualizada. Obrigado!")).toBeTruthy();
     expect(screen.queryByText("Avaliação enviada. Obrigado!")).toBeNull();
   });
 
@@ -149,7 +156,7 @@ describe("PainelDetalheTrecho e o login", () => {
     fireEvent.click(screen.getByRole("button", { name: "Avaliar este trecho" }));
     fireEvent.click(screen.getByRole("button", { name: "concluir avaliação excluída" }));
 
-    expect(screen.getByText("Avaliação excluída.")).toBeTruthy();
+    expect(avisos().getByText("Avaliação excluída.")).toBeTruthy();
     expect(screen.queryByText("Avaliação enviada. Obrigado!")).toBeNull();
   });
 

@@ -17,7 +17,6 @@ export default function PainelNovoTrecho({
   regiaoSugeridaId,
   regiaoTravadaId,
   salvando,
-  erro,
   aoDesfazer,
   aoLimpar,
   aoCancelar,
@@ -90,14 +89,8 @@ export default function PainelNovoTrecho({
           )}
         </div>
 
-        {erro && (
-          <p role="alert" className="rounded-lg border border-indice-ruim/40 bg-indice-ruim/10 px-3 py-2 text-sm text-texto">
-            {erro}
-          </p>
-        )}
-
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!podeSalvar}>
+          <Button type="submit" disabled={!podeSalvar} carregando={salvando}>
             {salvando ? "Salvando..." : "Salvar trecho"}
           </Button>
           <Button type="button" variante="secundario" onClick={aoDesfazer} disabled={salvando || pontos.length === 0}>

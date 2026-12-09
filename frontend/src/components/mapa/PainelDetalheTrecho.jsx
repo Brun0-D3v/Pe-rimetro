@@ -5,6 +5,7 @@ import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
 import { useAuth } from "../../hooks/useAuth";
+import { useToast } from "../../hooks/useToast";
 import ConviteLogin from "./ConviteLogin";
 import FormularioOcorrencia from "../ocorrencia/FormularioOcorrencia";
 import ListaOcorrenciasTrecho from "../ocorrencia/ListaOcorrenciasTrecho";
@@ -16,12 +17,11 @@ function textoTotal(total) {
 
 export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoReportado, versaoOcorrencias = 0 }) {
   // Quem usa o painel passa `key={trecho.id}`: ao trocar de trecho o componente remonta,
-  // e o formulário e a mensagem de sucesso não sobrevivem.
+  // e o estado do formulário aberto não sobrevive.
   const { autenticado } = useAuth();
   const [avaliando, setAvaliando] = useState(false);
   const [reportando, setReportando] = useState(false);
-  const [confirmacao, setConfirmacao] = useState(null);
-  const [confirmacaoOcorrencia, setConfirmacaoOcorrencia] = useState(false);
+  const toast = useToast();
 
   if (!trecho) return null;
 
@@ -31,8 +31,8 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
   function concluirAvaliacao(trechoAtualizado, { substituida = false, excluida = false } = {}) {
     aoAvaliado(trechoAtualizado);
     setAvaliando(false);
-    if (excluida) setConfirmacao("Avaliação excluída.");
-    else setConfirmacao(substituida ? "Avaliação atualizada. Obrigado!" : "Avaliação enviada. Obrigado!");
+    if (excluida) toast.sucesso("Avaliação excluída.");
+    else toast.sucesso(substituida ? "Avaliação atualizada. Obrigado!" : "Avaliação enviada. Obrigado!");
   }
 
   function concluirOcorrencia(ocorrencia, { fotosPendentes = 0 } = {}) {
@@ -40,7 +40,7 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
     // Com foto pendente o formulário continua aberto para "Tentar de novo".
     if (fotosPendentes === 0) {
       setReportando(false);
-      setConfirmacaoOcorrencia(true);
+      toast.sucesso("Ocorrência registrada. Obrigado!");
     }
   }
 
@@ -66,18 +66,6 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
         <p className="mt-4 text-sm text-texto">
           <span className="text-2xl font-semibold">{formatarIndice(trecho.indiceAtual)}</span>
           <span className="text-texto-mute"> de 10 · {textoTotal(trecho.totalAvaliacoes)}</span>
-        </p>
-      )}
-
-      {confirmacao && (
-        <p role="status" className="mt-3 text-sm text-texto">
-          {confirmacao}
-        </p>
-      )}
-
-      {confirmacaoOcorrencia && (
-        <p role="status" className="mt-3 text-sm text-texto">
-          Ocorrência registrada. Obrigado!
         </p>
       )}
 
@@ -110,8 +98,6 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
             <Button
               disabled={inativo}
               onClick={() => {
-                setConfirmacao(null);
-                setConfirmacaoOcorrencia(false);
                 setAvaliando(true);
               }}
             >
@@ -121,8 +107,6 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
               variante="secundario"
               disabled={inativo}
               onClick={() => {
-                setConfirmacao(null);
-                setConfirmacaoOcorrencia(false);
                 setAvaliando(false);
                 setReportando(true);
               }}

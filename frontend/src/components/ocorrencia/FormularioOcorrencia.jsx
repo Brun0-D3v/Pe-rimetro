@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { MAX_DESCRICAO, MAX_FOTOS, validarFoto } from "../../config/ocorrenciaConfig";
 import { useCategorias } from "../../hooks/useCategorias";
+import { useToast } from "../../hooks/useToast";
 import { criarOcorrencia, enviarFoto } from "../../services/ocorrenciaService";
 import Button from "../ui/Button";
 
@@ -20,13 +21,13 @@ let proximoId = 0;
 // foram tentadas; se alguma falhou, o formulário continua aberto para "Tentar de novo" e
 // `aoConcluir` é chamado outra vez quando as pendentes forem enviadas.
 export default function FormularioOcorrencia({ trechoId, aoConcluir, aoCancelar }) {
+  const toast = useToast();
   const { categorias, carregando: carregandoCategorias, erro: erroCategorias } = useCategorias();
   const [categoriaId, setCategoriaId] = useState("");
   const [descricao, setDescricao] = useState("");
   const [fotos, setFotos] = useState([]);
   const [erroCategoria, setErroCategoria] = useState(null);
   const [erroFoto, setErroFoto] = useState(null);
-  const [erro, setErro] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [ocorrencia, setOcorrencia] = useState(null);
   const [falhas, setFalhas] = useState([]);
@@ -89,7 +90,6 @@ export default function FormularioOcorrencia({ trechoId, aoConcluir, aoCancelar 
 
   async function enviar(evento) {
     evento.preventDefault();
-    setErro(null);
     if (!categoriaId) {
       setErroCategoria("Escolha uma categoria");
       refCategoria.current?.focus();
@@ -101,7 +101,7 @@ export default function FormularioOcorrencia({ trechoId, aoConcluir, aoCancelar 
     try {
       criada = await criarOcorrencia(trechoId, { categoriaId, descricao: descricao.trim() });
     } catch (falha) {
-      setErro(mensagemDeErro(falha));
+      toast.erro(mensagemDeErro(falha));
       setEnviando(false);
       return;
     }
@@ -224,11 +224,6 @@ export default function FormularioOcorrencia({ trechoId, aoConcluir, aoCancelar 
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-2">
-        {erro && (
-          <p role="alert" className="rounded-lg border border-indice-ruim/40 bg-indice-ruim/10 px-3 py-2 text-sm text-texto">
-            {erro}
-          </p>
-        )}
         {falhas.map((foto) => (
           <div
             key={foto.id}
@@ -250,7 +245,7 @@ export default function FormularioOcorrencia({ trechoId, aoConcluir, aoCancelar 
 
       <div className="flex gap-2">
         {!registrada && (
-          <Button type="submit" disabled={enviando}>
+          <Button type="submit" disabled={enviando} carregando={enviando}>
             {enviando ? "Enviando..." : "Enviar ocorrência"}
           </Button>
         )}
