@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderComToast } from "../../test/renderComToast";
 import { criarOcorrencia, enviarFoto, listarCategorias } from "../../services/ocorrenciaService";
 import FormularioOcorrencia from "./FormularioOcorrencia";
 
@@ -21,7 +22,7 @@ const foto = (nome, tipo = "image/png", tamanho = 1000) => {
 function montar() {
   const aoConcluir = vi.fn();
   const aoCancelar = vi.fn();
-  render(<FormularioOcorrencia trechoId="t1" aoConcluir={aoConcluir} aoCancelar={aoCancelar} />);
+  renderComToast(<FormularioOcorrencia trechoId="t1" aoConcluir={aoConcluir} aoCancelar={aoCancelar} />);
   return { aoConcluir, aoCancelar };
 }
 
@@ -146,13 +147,13 @@ describe("FormularioOcorrencia", () => {
     expect(enviarFoto).toHaveBeenCalledTimes(3);
   });
 
-  it("erro do servidor na criação mostra a mensagem e mantém o formulário preenchido", async () => {
+  it("erro do servidor na criação avisa por toast e mantém o formulário preenchido", async () => {
     const { aoConcluir } = montar();
     criarOcorrencia.mockRejectedValue({ response: { data: { mensagem: "Trecho inativo" } } });
     await escolherCategoria();
     fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: "buraco grande" } });
     enviar();
-    await screen.findByText("Trecho inativo");
+    expect(await within(screen.getByRole("region", { name: "Avisos" })).findByText("Trecho inativo")).toBeTruthy();
     expect(screen.getByLabelText(/Descrição/).value).toBe("buraco grande");
     expect(screen.getByLabelText("Categoria").value).toBe("1a2b3c4d-0003-4000-8000-000000000003");
     expect(aoConcluir).not.toHaveBeenCalled();
