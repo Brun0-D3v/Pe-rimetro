@@ -3,6 +3,11 @@ import { buscarMinhasOcorrencias } from "../services/usuarioService";
 
 const TAMANHO_PAGINA = 20;
 
+// Guarda o erro rejeitado (para a tela explicar o motivo); valor vazio ainda conta como falha.
+function comoErro(falha) {
+  return falha ?? new Error("falha desconhecida");
+}
+
 // `status`: undefined (todas), "VISIVEL" ou "OCULTA".
 export function useMinhasOcorrencias() {
   const [status, setStatus] = useState(undefined);
@@ -29,7 +34,7 @@ export function useMinhasOcorrencias() {
         setTotal(resposta.total);
         setProximaPagina(1);
       })
-      .catch(() => minha === geracao.current && setErro(true))
+      .catch((falha) => minha === geracao.current && setErro(comoErro(falha)))
       .finally(() => minha === geracao.current && setCarregando(false));
   }, [status, tentativa]);
 
@@ -57,7 +62,7 @@ export function useMinhasOcorrencias() {
         setTotal(resposta.total);
         setProximaPagina(proximaPagina + 1);
       })
-      .catch(() => minha === geracao.current && setErro(true))
+      .catch((falha) => minha === geracao.current && setErro(comoErro(falha)))
       .finally(() => {
         if (minha !== geracao.current) return;
         emVoo.current = false;

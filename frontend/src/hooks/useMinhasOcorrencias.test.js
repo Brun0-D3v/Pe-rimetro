@@ -53,4 +53,38 @@ describe("useMinhasOcorrencias", () => {
     expect(result.current.itens.map((o) => o.id)).toEqual(["x"]);
     expect(result.current.total).toBe(1);
   });
+
+  it("expõe o erro rejeitado da primeira página para classificar a falha", async () => {
+    const falha = { response: { status: 503 } };
+    buscarMinhasOcorrencias.mockRejectedValueOnce(falha);
+
+    const { result } = renderHook(() => useMinhasOcorrencias());
+    await waitFor(() => expect(result.current.erro).toBe(falha));
+    expect(result.current.carregando).toBe(false);
+  });
+
+  it("expõe o erro de carregar mais e limpa ao tentar de novo com sucesso", async () => {
+    const falha = { code: "ERR_NETWORK" };
+    buscarMinhasOcorrencias
+      .mockResolvedValueOnce(pagina(["a"], 2))
+      .mockRejectedValueOnce(falha)
+      .mockResolvedValueOnce(pagina(["b"], 2));
+
+    const { result } = renderHook(() => useMinhasOcorrencias());
+    await waitFor(() => expect(result.current.itens).toHaveLength(1));
+
+    await act(async () => result.current.carregarMais());
+    expect(result.current.erro).toBe(falha);
+
+    await act(async () => result.current.tentarNovamente());
+    expect(result.current.erro).toBe(false);
+    expect(result.current.itens.map((o) => o.id)).toEqual(["a", "b"]);
+  });
+
+  it("rejeição sem valor continua sendo um erro truthy", async () => {
+    buscarMinhasOcorrencias.mockRejectedValueOnce(undefined);
+
+    const { result } = renderHook(() => useMinhasOcorrencias());
+    await waitFor(() => expect(result.current.erro).toBeTruthy());
+  });
 });
