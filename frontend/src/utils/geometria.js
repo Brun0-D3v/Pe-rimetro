@@ -27,21 +27,3 @@ export function pontoMedio(pontos) {
   );
   return { lat: soma.lat / pontos.length, lng: soma.lng / pontos.length };
 }
-
-// Região do trecho cadastrado cujo vértice está mais perto do primeiro ponto marcado.
-export function regiaoMaisProxima(pontos, trechos) {
-  if (pontos.length === 0) return null;
-  const referencia = pontos[0];
-  let regiaoId = null;
-  let menorDistancia = Infinity;
-  for (const trecho of trechos) {
-    for (const ponto of trecho.geometria) {
-      const distancia = distanciaMetros(referencia, ponto);
-      if (distancia < menorDistancia) {
-        menorDistancia = distancia;
-        regiaoId = trecho.regiaoId;
-      }
-    }
-  }
-  return regiaoId;
-}

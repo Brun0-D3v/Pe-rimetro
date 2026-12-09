@@ -28,14 +28,14 @@ public interface TrechoRepository extends JpaRepository<Trecho, UUID> {
     Optional<Trecho> buscarParaAtualizacao(@Param("id") UUID id);
 
     @Query("""
-            select t from Trecho t join fetch t.regiao
+            select t from Trecho t left join fetch t.regiao r
             where t.status = br.com.perimetro.entity.AtivoInativo.ATIVO
-              and (:regiaoId is null or t.regiao.id = :regiaoId)
+              and (:regiaoId is null or r.id = :regiaoId)
             """)
     List<Trecho> buscarAtivos(@Param("regiaoId") UUID regiaoId);
 
     @Query(value = """
-            select t from Trecho t join fetch t.regiao
+            select t from Trecho t left join fetch t.regiao
             where (:status is null or t.status = :status)
             order by t.criadoEm desc nulls last, t.id desc
             """,

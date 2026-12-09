@@ -22,7 +22,7 @@ public record TrechoModeracaoDto(
         return new TrechoModeracaoDto(
                 trecho.getId(),
                 trecho.getNome(),
-                trecho.getRegiao().getNome(),
+                trecho.getRegiao() != null ? trecho.getRegiao().getNome() : null,
                 trecho.getStatus(),
                 trecho.getIndiceAtual(),
                 trecho.getTotalAvaliacoes(),

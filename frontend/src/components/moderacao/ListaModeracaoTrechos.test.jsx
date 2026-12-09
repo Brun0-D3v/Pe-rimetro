@@ -44,6 +44,13 @@ describe("ListaModeracaoTrechos", () => {
     expect(screen.getByText("Inativo")).toBeTruthy();
   });
 
+  it("mostra Sem região para trecho cadastrado sem região", async () => {
+    listarTrechosParaModeracao.mockResolvedValue(resposta([{ ...ativo, regiaoNome: null }]));
+    renderComToast(<ListaModeracaoTrechos />);
+
+    expect(await screen.findByText(/^Sem região ·/)).toBeTruthy();
+  });
+
   it("filtro de status refaz a busca", async () => {
     listarTrechosParaModeracao.mockResolvedValue(resposta([ativo]));
     renderComToast(<ListaModeracaoTrechos />);

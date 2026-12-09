@@ -35,6 +35,7 @@ public class DashboardService {
     private static final int LIMITE_PADRAO = 10;
     private static final int LIMITE_MAXIMO = 50;
     private static final int MAXIMO_DE_PONTOS = 200;
+    private static final String NOME_SEM_REGIAO = "Sem região";
 
     private final TrechoRepository trechoRepository;
     private final AvaliacaoRepository avaliacaoRepository;
@@ -161,16 +162,19 @@ public class DashboardService {
     }
 
     private static List<IndicadorRegiao> regioes(List<Trecho> trechos) {
+        // Trechos sem região (permitido desde a V15) formam um grupo próprio, de id nulo.
         Map<UUID, List<Trecho>> porRegiao = new LinkedHashMap<>();
         for (Trecho trecho : trechos) {
-            porRegiao.computeIfAbsent(trecho.getRegiao().getId(), id -> new ArrayList<>()).add(trecho);
+            UUID regiaoId = trecho.getRegiao() != null ? trecho.getRegiao().getId() : null;
+            porRegiao.computeIfAbsent(regiaoId, id -> new ArrayList<>()).add(trecho);
         }
         List<IndicadorRegiao> resultado = new ArrayList<>();
         for (List<Trecho> doGrupo : porRegiao.values()) {
             Regiao regiao = doGrupo.get(0).getRegiao();
             List<Trecho> avaliados = doGrupo.stream().filter(t -> t.getIndiceAtual() != null).toList();
             BigDecimal indice = media(avaliados);
-            resultado.add(new IndicadorRegiao(regiao.getId(), regiao.getNome(), doGrupo.size(), avaliados.size(),
+            resultado.add(new IndicadorRegiao(regiao != null ? regiao.getId() : null,
+                    regiao != null ? regiao.getNome() : NOME_SEM_REGIAO, doGrupo.size(), avaliados.size(),
                     indice, Classificacao.de(indice)));
         }
         // Piores primeiro; regiões sem nenhuma avaliação vão para o fim.

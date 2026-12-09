@@ -62,6 +62,26 @@ class TrechoIntegracaoTest extends IntegracaoBase {
     }
 
     @Test
+    void criaTrechoSemRegiaoEOListaNoMapaENaModeracao() throws Exception {
+        TrechoRequestDto corpo = new TrechoRequestDto("Rua sem região", GEOMETRIA, -8.0631, -34.8711, null, null);
+        String resposta = mockMvc.perform(post("/api/v1/trechos").header("Authorization", autorizacao(Perfil.CIDADAO))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(corpo)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.regiaoId").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        String id = objectMapper.readTree(resposta).get("id").asString();
+
+        mockMvc.perform(get("/api/v1/trechos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + id + "')].nome").value("Rua sem região"));
+
+        mockMvc.perform(get("/api/v1/trechos/moderacao").header("Authorization", autorizacao(Perfil.ADMINISTRADOR)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens[?(@.id == '" + id + "')].nome").value("Rua sem região"));
+    }
+
+    @Test
     void naoPermiteRemoverRegiaoComTrechosVinculados() throws Exception {
         Regiao regiao = regiaoRepository.save(new Regiao("Recife Antigo"));
         criarTrechoViaApi(regiao);

@@ -45,7 +45,7 @@ public class TrechoResponseDto {
                 trecho.getLongitude(),
                 trecho.getIndiceAtual(),
                 trecho.getStatus(),
-                trecho.getRegiao().getId(),
+                trecho.getRegiao() != null ? trecho.getRegiao().getId() : null,
                 trecho.getTotalAvaliacoes(),
                 Classificacao.de(trecho.getIndiceAtual())
         );

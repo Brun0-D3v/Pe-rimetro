@@ -106,7 +106,7 @@ export default function Dashboard() {
               maximo={10}
               vazio="Nenhuma região com trechos neste filtro."
               itens={indicadores.regioes.map((r) => ({
-                id: r.regiaoId,
+                id: r.regiaoId ?? "sem-regiao",
                 rotulo: r.nome,
                 valor: r.indiceMedio === undefined || r.indiceMedio === null ? 0 : Number(r.indiceMedio),
                 texto:
