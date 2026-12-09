@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 const ESTILOS = {
@@ -10,14 +11,35 @@ const ESTILOS = {
 
 const EASE_REVEAL = [0.16, 1, 0.3, 1];
 
+function suportaPopover() {
+  return typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function";
+}
+
 // Fica num portal fora do <main>: não sofre a transição de página.
 export default function PilhaDeToasts({ toasts, aoFechar, aoPausar, aoRetomar }) {
   const reduzir = useReducedMotion();
+  const refSecao = useRef(null);
+
+  // Um <dialog> aberto ocupa a camada superior do navegador e cobriria (e tornaria inertes) os avisos.
+  // Como popover manual, a pilha vai para essa camada; reabrir a coloca acima de um modal aberto depois dela.
+  useEffect(() => {
+    const secao = refSecao.current;
+    if (typeof secao?.showPopover !== "function") return;
+    const aberto = secao.matches(":popover-open");
+    if (toasts.length === 0) {
+      if (aberto) secao.hidePopover();
+      return;
+    }
+    if (aberto) secao.hidePopover();
+    secao.showPopover();
+  }, [toasts]);
 
   return createPortal(
     <section
+      ref={refSecao}
+      popover={suportaPopover() ? "manual" : undefined}
       aria-label="Avisos"
-      className="pointer-events-none fixed inset-x-3 top-3 z-[2000] flex flex-col gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-auto sm:w-96"
+      className="pointer-events-none fixed inset-x-auto bottom-auto left-3 top-3 z-[2000] m-0 flex h-auto w-[calc(100%-1.5rem)] flex-col gap-2 overflow-visible border-0 bg-transparent p-0 sm:bottom-4 sm:left-auto sm:right-4 sm:top-auto sm:w-96"
     >
       <AnimatePresence initial={false}>
         {toasts.map((toast) => {

@@ -17,7 +17,7 @@ function textoTotal(total) {
 
 export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoReportado, versaoOcorrencias = 0 }) {
   // Quem usa o painel passa `key={trecho.id}`: ao trocar de trecho o componente remonta,
-  // e o formulário e a mensagem de sucesso não sobrevivem.
+  // e o estado do formulário aberto não sobrevive.
   const { autenticado } = useAuth();
   const [avaliando, setAvaliando] = useState(false);
   const [reportando, setReportando] = useState(false);
