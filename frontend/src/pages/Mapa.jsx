@@ -171,6 +171,7 @@ function MapaConteudo() {
   return (
     <div data-theme={tema} className="relative isolate h-[calc(100dvh-8rem)] w-full">
       <MapaMapLibre
+        desenhando={desenhando}
         trechos={trechosVisiveis}
         trechoSelecionadoId={trechoSelecionado?.id}
         onSelecionarTrecho={desenhando ? () => {} : setTrechoSelecionado}

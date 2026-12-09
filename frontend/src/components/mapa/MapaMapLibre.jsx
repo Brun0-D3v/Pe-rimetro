@@ -60,6 +60,7 @@ export default function MapaMapLibre({
   estadoLocalizacao,
   aoLocalizar,
   className = "",
+  desenhando = false,
   children,
 }) {
   const centroTrechos = calcularCentro(trechos);
@@ -81,6 +82,7 @@ export default function MapaMapLibre({
     [trechoPorId, onSelecionarTrecho]
   );
 
+  // Durante o desenho o cursor (cruz) pertence à CamadaDesenhoTrecho; sem handlers de hover aqui.
   const mudarCursor = (cursor) => (evento) => {
     evento.target.getCanvas().style.cursor = cursor;
   };
@@ -91,8 +93,8 @@ export default function MapaMapLibre({
       mapStyle={ESTILO_POR_TEMA[tema]}
       interactiveLayerIds={[CAMADA_ALCANCE]}
       onClick={aoClicar}
-      onMouseEnter={mudarCursor("pointer")}
-      onMouseLeave={mudarCursor("")}
+      onMouseEnter={desenhando ? undefined : mudarCursor("pointer")}
+      onMouseLeave={desenhando ? undefined : mudarCursor("")}
       style={{ width: "100%", height: "100%" }}
       className={["rounded-2xl", className].join(" ")}
       attributionControl={{ compact: true }}
