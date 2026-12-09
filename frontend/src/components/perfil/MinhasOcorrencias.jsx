@@ -6,6 +6,7 @@ import { useImagemAutenticada } from "../../hooks/useImagemAutenticada";
 import { useMinhasOcorrencias } from "../../hooks/useMinhasOcorrencias";
 import { useToast } from "../../hooks/useToast";
 import { editarOcorrencia, excluirOcorrencia } from "../../services/ocorrenciaService";
+import FalhaDeCarregamento from "./FalhaDeCarregamento";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
@@ -264,14 +265,7 @@ export default function MinhasOcorrencias() {
 
       {carregando && itens.length === 0 && <Skeleton variante="item" quantidade={3} className="mt-4" />}
 
-      {erro && (
-        <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-indice-ruim">
-          <span>Não foi possível carregar suas ocorrências.</span>
-          <Button variante="secundario" onClick={tentarNovamente}>
-            Tentar de novo
-          </Button>
-        </div>
-      )}
+      {erro && <FalhaDeCarregamento erro={erro} aoTentarNovamente={tentarNovamente} />}
 
       {!carregando && !erro && total === 0 && (
         <p className="mt-4 text-sm text-texto-mute">Você ainda não reportou nenhum problema.</p>
