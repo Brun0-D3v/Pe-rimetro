@@ -1,0 +1,6 @@
+target/
+uploads/
+HELP.md
+.mvn/wrapper/maven-wrapper.jar
+*.log
+.git
