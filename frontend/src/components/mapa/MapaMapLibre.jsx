@@ -8,7 +8,7 @@ import {
   ZOOM_PADRAO,
 } from "../../config/mapaConfig";
 import { pontoCentral } from "../../utils/pontoCentral";
-import { trechosParaGeoJSON } from "../../utils/geojsonMapa";
+import { paraLngLat, trechosParaGeoJSON } from "../../utils/geojsonMapa";
 import BadgeOcorrencias from "./BadgeOcorrencias";
 import ControlesMapa from "./ControlesMapa";
 import MarcadorUsuario from "./MarcadorUsuario";
@@ -29,7 +29,7 @@ function calcularCentro(trechos) {
 function RecentralizarMapa({ centro }) {
   const { current: mapa } = useMap();
   useEffect(() => {
-    if (mapa) mapa.jumpTo({ center: [centro.lng, centro.lat] });
+    if (mapa) mapa.jumpTo({ center: paraLngLat(centro) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [centro.lat, centro.lng, mapa]);
   return null;
@@ -40,7 +40,7 @@ function CentralizarNaPosicao({ posicao, pedido }) {
   const { current: mapa } = useMap();
   useEffect(() => {
     if (pedido > 0 && posicao && mapa) {
-      mapa.flyTo({ center: [posicao.lng, posicao.lat], zoom: ZOOM_LOCALIZACAO });
+      mapa.flyTo({ center: paraLngLat(posicao), zoom: ZOOM_LOCALIZACAO });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedido]);
@@ -88,6 +88,7 @@ export default function MapaMapLibre({
   };
 
   return (
+    <div className={["h-full w-full overflow-hidden rounded-2xl", className].join(" ")}>
     <Map
       initialViewState={{ longitude: CENTRO_PADRAO.lng, latitude: CENTRO_PADRAO.lat, zoom: ZOOM_PADRAO }}
       mapStyle={ESTILO_POR_TEMA[tema]}
@@ -96,7 +97,6 @@ export default function MapaMapLibre({
       onMouseEnter={desenhando ? undefined : mudarCursor("pointer")}
       onMouseLeave={desenhando ? undefined : mudarCursor("")}
       style={{ width: "100%", height: "100%" }}
-      className={["rounded-2xl", className].join(" ")}
       attributionControl={{ compact: true }}
     >
       <RecentralizarMapa centro={centro} />
@@ -125,12 +125,13 @@ export default function MapaMapLibre({
         const total = contagemOcorrencias?.get(trecho.id) ?? 0;
         if (total <= 0 || trecho.geometria.length === 0) return null;
         const texto = total === 1 ? "1 ocorrência neste trecho" : `${total} ocorrências neste trecho`;
-        const [lat, lng] = pontoCentral(trecho.geometria);
+        const [latCentro, lngCentro] = pontoCentral(trecho.geometria);
+        const [longitude, latitude] = paraLngLat({ lat: latCentro, lng: lngCentro });
         return (
           <Marker
             key={`ocorrencias-${trecho.id}`}
-            longitude={lng}
-            latitude={lat}
+            longitude={longitude}
+            latitude={latitude}
             anchor="center"
             onClick={(evento) => {
               evento.originalEvent.stopPropagation();
@@ -151,5 +152,6 @@ export default function MapaMapLibre({
         estadoLocalizacao={estadoLocalizacao}
       />
     </Map>
+    </div>
   );
 }

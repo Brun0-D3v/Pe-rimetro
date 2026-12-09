@@ -1,5 +1,6 @@
 import { Crosshair, House, Minus, Plus } from "lucide-react";
 import { useMap } from "react-map-gl/maplibre";
+import { paraLngLat } from "../../utils/geojsonMapa";
 
 export default function ControlesMapa({ centroPadrao, zoomPadrao, aoLocalizar, estadoLocalizacao }) {
   const { current: mapa } = useMap();
@@ -16,7 +17,7 @@ export default function ControlesMapa({ centroPadrao, zoomPadrao, aoLocalizar, e
   ].join(" ");
 
   return (
-    <div className="absolute bottom-6 right-4 z-[1000] flex flex-col gap-2">
+    <div className="absolute bottom-12 right-4 z-[1000] flex flex-col gap-2">
       <button
         type="button"
         onClick={aoLocalizar}
@@ -34,7 +35,7 @@ export default function ControlesMapa({ centroPadrao, zoomPadrao, aoLocalizar, e
       </button>
       <button
         type="button"
-        onClick={() => mapa?.flyTo({ center: [centroPadrao.lng, centroPadrao.lat], zoom: zoomPadrao })}
+        onClick={() => mapa?.flyTo({ center: paraLngLat(centroPadrao), zoom: zoomPadrao })}
         aria-label="Voltar à visualização inicial"
         title="Voltar à visualização inicial"
         className={classeBotao}
