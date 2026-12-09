@@ -16,7 +16,7 @@ export default function TrechosCriticos({ trechos, dimensao, carregando, erro, a
 
   return (
     <Card className="p-5">
-      <h2 className="text-base font-semibold text-texto">{titulo}</h2>
+      <h2 className="text-base font-medium text-texto">{titulo}</h2>
 
       {erro && (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-indice-ruim">
@@ -44,7 +44,7 @@ export default function TrechosCriticos({ trechos, dimensao, carregando, erro, a
               ].join(" ")}
             >
               <div>
-                <p className="text-sm font-semibold text-texto">
+                <p className="text-sm font-medium text-texto">
                   <span className="text-texto-mute">{posicao + 1}. </span>
                   {trecho.nome}
                 </p>

@@ -7,7 +7,7 @@ import { criarOcorrencia, enviarFoto } from "../../services/ocorrenciaService";
 import Button from "../ui/Button";
 
 const classeCampo = "w-full rounded-lg border border-base-4 bg-base-2 px-3 py-2 text-sm text-texto";
-const classeRotulo = "text-xs font-semibold uppercase tracking-wide text-texto-mute";
+const classeRotulo = "text-xs font-medium text-texto-mute";
 
 function mensagemDeErro(erro) {
   return (

@@ -7,13 +7,13 @@ export default function PreferenciasAcessibilidade() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold text-texto">Acessibilidade</h2>
+      <h2 className="text-lg font-medium text-texto">Acessibilidade</h2>
       <p className="mt-1 text-sm text-texto-mute">
         A preferência fica salva neste navegador e vale para todas as telas.
       </p>
 
       <fieldset className="mt-4">
-        <legend className="text-xs font-semibold uppercase tracking-wide text-texto-mute">Tamanho do texto</legend>
+        <legend className="text-xs font-medium text-texto-mute">Tamanho do texto</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {TAMANHOS_FONTE.map(({ valor, rotulo }) => (
             <label

@@ -12,7 +12,7 @@ export default function CabecalhoMapa({
 }) {
   return (
     <div className="absolute left-4 right-4 top-4 z-[1000] flex items-center gap-3 rounded-2xl border border-base-4 bg-base-3 px-4 py-2.5 shadow-sm">
-      <span className="text-sm font-semibold text-texto">Pé-rímetro</span>
+      <span className="text-sm font-medium text-texto">Pé-rímetro</span>
 
       <div className="relative max-w-sm flex-1">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-texto-mute" />

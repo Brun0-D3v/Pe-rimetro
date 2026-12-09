@@ -11,7 +11,7 @@ export default function Avatar({ usuario, tamanho = "pequeno" }) {
 
   if (url) return <img src={url} alt="" className={`${classe} object-cover`} />;
   return (
-    <span aria-hidden="true" className={`${classe} flex items-center justify-center bg-base-4 font-semibold text-texto`}>
+    <span aria-hidden="true" className={`${classe} flex items-center justify-center bg-base-4 font-medium text-texto`}>
       {iniciais(usuario?.nome)}
     </span>
   );

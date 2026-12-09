@@ -172,7 +172,7 @@ function MapaConteudo() {
   if (erro) {
     return (
       <Card>
-        <h1 className="text-xl font-semibold">Mapa</h1>
+        <h1 className="text-xl font-medium">Mapa</h1>
         <p className="mt-2 text-texto-mute">
           Não foi possível carregar os trechos. Tente novamente mais tarde.
         </p>

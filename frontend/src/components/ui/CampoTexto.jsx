@@ -5,7 +5,7 @@ export default function CampoTexto({ id, rotulo, erro, ajuda, className = "", ..
 
   return (
     <div className={["flex flex-col gap-1.5", className].join(" ")}>
-      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-wide text-texto-mute">
+      <label htmlFor={id} className="text-xs font-medium text-texto-mute">
         {rotulo}
       </label>
       <input

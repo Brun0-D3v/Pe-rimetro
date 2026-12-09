@@ -52,7 +52,7 @@ export default function Cadastro() {
   return (
     <div className="mx-auto w-full max-w-md">
       <Card>
-        <h1 className="text-xl font-semibold text-texto">Criar conta</h1>
+        <h1 className="text-xl font-medium text-texto">Criar conta</h1>
         <p className="mt-1 text-sm text-texto-mute">Leva um minuto e você já pode avaliar e cadastrar trechos.</p>
 
         <form onSubmit={enviar} noValidate className="mt-5 flex flex-col gap-4">

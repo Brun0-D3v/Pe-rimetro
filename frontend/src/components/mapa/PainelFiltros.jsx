@@ -29,7 +29,7 @@ export default function PainelFiltros({
       {!recolhido && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="filtro-regiao" className="text-xs font-semibold uppercase tracking-wide text-texto-mute">
+            <label htmlFor="filtro-regiao" className="text-xs font-medium text-texto-mute">
               Região
             </label>
             <select

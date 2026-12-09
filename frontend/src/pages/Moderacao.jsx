@@ -19,7 +19,7 @@ export default function Moderacao() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <h1 className="text-xl font-semibold text-texto">Moderação</h1>
+      <h1 className="text-xl font-medium text-texto">Moderação</h1>
       <div role="tablist" aria-label="O que moderar" className="flex gap-2 border-b border-base-4">
         {ABAS.map(({ chave, rotulo }, indice) => {
           const selecionada = aba === chave;

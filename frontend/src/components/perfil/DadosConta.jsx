@@ -51,12 +51,12 @@ export default function DadosConta() {
   return (
     <Card>
       <div className="flex items-start justify-between gap-4">
-        <h2 className="text-lg font-semibold text-texto">Dados da conta</h2>
+        <h2 className="text-lg font-medium text-texto">Dados da conta</h2>
         <Badge tom="neutro">{ROTULOS_PERFIL[usuario.perfil] ?? usuario.perfil}</Badge>
       </div>
 
       <dl className="mt-5">
-        <dt className="text-xs font-semibold uppercase tracking-wide text-texto-mute">E-mail</dt>
+        <dt className="text-xs font-medium text-texto-mute">E-mail</dt>
         <dd className="mt-1 text-sm text-texto">{usuario.email}</dd>
         <dd className="mt-1 text-xs text-texto-mute">O e-mail não pode ser alterado por enquanto.</dd>
       </dl>

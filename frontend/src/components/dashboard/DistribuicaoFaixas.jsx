@@ -13,7 +13,7 @@ export default function DistribuicaoFaixas({ distribuicao }) {
 
   return (
     <Card className="p-5">
-      <h2 className="text-base font-semibold text-texto">Trechos por faixa do índice</h2>
+      <h2 className="text-base font-medium text-texto">Trechos por faixa do índice</h2>
       {total === 0 ? (
         <p className="mt-3 text-sm text-texto-mute">Nenhum trecho cadastrado neste filtro.</p>
       ) : (

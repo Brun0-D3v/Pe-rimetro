@@ -44,7 +44,7 @@ export default function AlterarSenha() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold text-texto">Segurança</h2>
+      <h2 className="text-lg font-medium text-texto">Segurança</h2>
       <p className="mt-1 text-sm text-texto-mute">Para trocar a senha, informe a atual.</p>
 
       <form onSubmit={enviar} noValidate className="mt-5 flex flex-col gap-4">

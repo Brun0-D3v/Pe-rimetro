@@ -4,7 +4,7 @@ import Card from "../ui/Card";
 export default function BarrasPorItem({ titulo, itens, maximo, vazio = "Sem dados para este filtro." }) {
   return (
     <Card className="p-5">
-      <h2 className="text-base font-semibold text-texto">{titulo}</h2>
+      <h2 className="text-base font-medium text-texto">{titulo}</h2>
       {itens.length === 0 ? (
         <p className="mt-3 text-sm text-texto-mute">{vazio}</p>
       ) : (

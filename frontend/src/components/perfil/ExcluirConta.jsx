@@ -45,7 +45,7 @@ export default function ExcluirConta() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold text-texto">Excluir conta</h2>
+      <h2 className="text-lg font-medium text-texto">Excluir conta</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-texto-mute">
         <li>Seu nome, e-mail, região de atuação e foto de perfil são apagados.</li>
         <li>Suas avaliações, trechos e problemas reportados continuam no mapa, sem o seu nome, para não alterar o índice.</li>
