@@ -13,7 +13,7 @@ export default function Badge({ tom = "neutro", children, className = "" }) {
   return (
     <span
       className={[
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium",
         tonalidades[tom],
         className,
       ].join(" ")}

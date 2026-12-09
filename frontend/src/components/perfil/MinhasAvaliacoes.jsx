@@ -37,7 +37,7 @@ function ItemAvaliacao({ avaliacao, aoExcluir }) {
     <li className="rounded-xl border border-base-4 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-texto">{avaliacao.trechoNome}</h3>
+          <h3 className="text-sm font-medium text-texto">{avaliacao.trechoNome}</h3>
           <p className="text-xs text-texto-mute">Avaliado em {formatarData(avaliacao.criadoEm)}</p>
         </div>
         <Badge tom={tomDaClassificacao(avaliacao.classificacao)}>
@@ -87,7 +87,7 @@ export default function MinhasAvaliacoes() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold text-texto">Minhas avaliações</h2>
+      <h2 className="text-lg font-medium text-texto">Minhas avaliações</h2>
       <p className="mt-1 text-sm text-texto-mute">
         O índice de cada avaliação é calculado só com as notas que você deu.
       </p>

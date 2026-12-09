@@ -11,7 +11,7 @@ export default function ListaOcorrenciasTrecho({ trechoId, versao }) {
 
   return (
     <section className="mt-4" aria-label="Problemas reportados">
-      <h3 className="text-sm font-semibold text-texto">
+      <h3 className="text-sm font-medium text-texto">
         Problemas reportados{carregando && itens.length === 0 ? "" : ` (${total})`}
       </h3>
 

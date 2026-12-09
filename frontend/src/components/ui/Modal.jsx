@@ -89,7 +89,7 @@ export default function Modal({ aberto, titulo, onFechar, children, acoes, bloqu
     >
       {aberto && (
         <div className="flex flex-col gap-4 p-6">
-          <h2 ref={refTitulo} id={idTitulo} tabIndex={-1} className="text-lg font-semibold text-texto outline-none">
+          <h2 ref={refTitulo} id={idTitulo} tabIndex={-1} className="text-lg font-medium text-texto outline-none">
             {titulo}
           </h2>
           <div className="text-sm text-texto">{children}</div>

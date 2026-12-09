@@ -49,7 +49,7 @@ export default function FotoPerfil() {
 
   return (
     <Card>
-      <h2 className="text-lg font-semibold text-texto">Foto de perfil</h2>
+      <h2 className="text-lg font-medium text-texto">Foto de perfil</h2>
       <p className="mt-1 text-sm text-texto-mute">Só você vê esta foto.</p>
 
       <div className="mt-5 flex flex-wrap items-center gap-4">

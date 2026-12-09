@@ -48,7 +48,7 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
     <Card className="absolute top-20 right-4 z-[1000] w-[calc(100%-2rem)] max-w-sm">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-texto">{trecho.nome}</h2>
+          <h2 className="text-lg font-medium text-texto">{trecho.nome}</h2>
           <div className="flex flex-wrap gap-2">
             <Badge tom={tomDaClassificacao(trecho.classificacao)}>{rotuloDaClassificacao(trecho.classificacao)}</Badge>
             <Badge tom="neutro">{trecho.status}</Badge>
@@ -64,7 +64,7 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
         <p className="mt-4 text-sm text-texto-mute">Ainda sem avaliações</p>
       ) : (
         <p className="mt-4 text-sm text-texto">
-          <span className="text-2xl font-semibold">{formatarIndice(trecho.indiceAtual)}</span>
+          <span className="text-2xl font-medium">{formatarIndice(trecho.indiceAtual)}</span>
           <span className="text-texto-mute"> de 10 · {textoTotal(trecho.totalAvaliacoes)}</span>
         </p>
       )}

@@ -57,7 +57,7 @@ export default function Login() {
   return (
     <div className="mx-auto w-full max-w-md">
       <Card>
-        <h1 className="text-xl font-semibold text-texto">Entrar</h1>
+        <h1 className="text-xl font-medium text-texto">Entrar</h1>
         <p className="mt-1 text-sm text-texto-mute">Entre para avaliar trechos e cadastrar novos caminhos.</p>
 
         <form onSubmit={enviar} noValidate className="mt-5 flex flex-col gap-4">

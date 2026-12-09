@@ -13,7 +13,7 @@ export default function LegendaMapa({ className = "" }) {
         className,
       ].join(" ")}
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-texto-mute">Caminhabilidade</p>
+      <p className="text-xs font-medium text-texto-mute">Caminhabilidade</p>
       <ul className="mt-2 flex flex-col gap-1.5">
         {FAIXAS.map(({ tom, rotulo, intervalo }) => (
           <li key={rotulo} className="flex items-center gap-2 text-sm text-texto">

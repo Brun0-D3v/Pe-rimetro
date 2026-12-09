@@ -240,4 +240,50 @@ describe("MinhasOcorrencias", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(editarOcorrencia).not.toHaveBeenCalled();
   });
+
+  it("sem conexão explica o motivo e sugere a solução, com Tentar de novo", async () => {
+    buscarMinhasOcorrencias.mockRejectedValueOnce({ code: "ERR_NETWORK" });
+    montar();
+
+    const alerta = await screen.findByRole("alert");
+    expect(alerta.textContent).toContain("Sem conexão com o servidor");
+    expect(alerta.textContent).toContain("internet pode ter caído");
+    expect(alerta.textContent).toContain("O que fazer:");
+    expect(alerta.textContent).toContain("Confira sua conexão");
+
+    buscarMinhasOcorrencias.mockResolvedValueOnce(respostaCom([visivel]));
+    fireEvent.click(within(alerta).getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Rua da Aurora")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("erro 500 diz que o problema é do servidor", async () => {
+    buscarMinhasOcorrencias.mockRejectedValueOnce({ response: { status: 500 } });
+    montar();
+
+    const alerta = await screen.findByRole("alert");
+    expect(alerta.textContent).toContain("O servidor teve um problema");
+    expect(alerta.textContent).toContain("nosso lado");
+    expect(within(alerta).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+
+  it("sessão expirada oferece Entrar novamente em vez de Tentar de novo", async () => {
+    buscarMinhasOcorrencias.mockRejectedValueOnce({ response: { status: 401 } });
+    montar();
+
+    const alerta = await screen.findByRole("alert");
+    expect(alerta.textContent).toContain("Sua sessão expirou");
+    const link = within(alerta).getByRole("link", { name: "Entrar novamente" });
+    expect(link.getAttribute("href")).toBe("/entrar");
+    expect(within(alerta).queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+  });
+
+  it("erro desconhecido mostra o texto genérico com o código recebido", async () => {
+    buscarMinhasOcorrencias.mockRejectedValueOnce({ response: { status: 418 } });
+    montar();
+
+    const alerta = await screen.findByRole("alert");
+    expect(alerta.textContent).toContain("Não foi possível carregar suas ocorrências");
+    expect(alerta.textContent).toContain("418");
+  });
 });

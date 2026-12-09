@@ -38,7 +38,7 @@ export default function PainelNovoTrecho({
 
   return (
     <Card className="absolute right-4 top-20 z-[1000] w-[calc(100%-2rem)] max-w-sm">
-      <h2 className="text-lg font-semibold text-texto">Novo trecho</h2>
+      <h2 className="text-lg font-medium text-texto">Novo trecho</h2>
       <p className="mt-1 text-sm text-texto-mute">
         Toque no mapa para marcar os pontos do trecho, na ordem em que se caminha.
       </p>
@@ -49,7 +49,7 @@ export default function PainelNovoTrecho({
 
       <form onSubmit={enviar} className="mt-4 flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="novo-trecho-nome" className="text-xs font-semibold uppercase tracking-wide text-texto-mute">
+          <label htmlFor="novo-trecho-nome" className="text-xs font-medium text-texto-mute">
             Nome do trecho
           </label>
           <input
@@ -65,7 +65,7 @@ export default function PainelNovoTrecho({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="novo-trecho-regiao" className="text-xs font-semibold uppercase tracking-wide text-texto-mute">
+          <label htmlFor="novo-trecho-regiao" className="text-xs font-medium text-texto-mute">
             Região
           </label>
           <select

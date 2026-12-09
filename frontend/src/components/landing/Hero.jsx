@@ -1,56 +1,45 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import logoPerimetro from "../../assets/logo-perimetro.png";
+import PreviewMapa from "./PreviewMapa";
 
 export default function Hero() {
   const reduzirMovimento = useReducedMotion();
+  const entrada = (atraso) => ({
+    initial: reduzirMovimento ? false : { y: 16, opacity: 0 },
+    animate: { y: 0, opacity: 1 },
+    transition: { duration: 0.6, delay: atraso, ease: [0.16, 1, 0.3, 1] },
+  });
 
   return (
-    <section className="relative flex h-screen w-full items-end overflow-hidden bg-gradient-to-b from-primary-surface to-base-1">
-      <div className="noise-overlay pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-overlay" />
-
-      <div className="relative z-10 flex w-full flex-col gap-6 px-4 pb-16 sm:px-6 md:px-10 lg:flex-row lg:items-end lg:justify-between">
-        <h1 className="w-full">
-          <motion.img
-            src={logoPerimetro}
-            alt="Pé-rímetro — o índice da cidade caminhável"
-            initial={reduzirMovimento ? false : { y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-[90vw] sm:max-w-xl md:max-w-2xl lg:max-w-3xl xl:max-w-4xl"
-          />
-        </h1>
-
-        <div className="flex max-w-md flex-col gap-5 lg:pb-4">
-          <motion.p
-            initial={reduzirMovimento ? false : { y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="text-sm text-texto-mute md:text-base"
+    <section className="mx-auto grid min-h-screen w-full max-w-7xl items-center gap-12 px-4 pb-16 pt-28 sm:px-6 md:px-10 lg:grid-cols-[5fr_7fr]">
+      <div className="flex flex-col gap-6">
+        <motion.h1 {...entrada(0)} className="text-4xl font-medium leading-[1.1] text-balance text-texto md:text-5xl">
+          O índice de caminhabilidade da sua cidade, feito por quem anda a pé
+        </motion.h1>
+        <motion.p {...entrada(0.1)} className="max-w-md text-base text-texto-mute">
+          Avalie trechos de rua em seis dimensões, registre problemas com foto e veja no mapa onde caminhar é melhor.
+        </motion.p>
+        <motion.div {...entrada(0.2)} className="flex flex-wrap items-center gap-3">
+          <Link
+            to="/app"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-white transition-colors duration-fast ease-reveal hover:bg-primary-hover"
           >
-            O Pé-rímetro transforma a experiência de quem caminha pela cidade
-            em dados estruturados: um mapa colaborativo do índice de
-            caminhabilidade urbana.
-          </motion.p>
-
-          <motion.div
-            initial={reduzirMovimento ? false : { y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            Acessar o mapa
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <a
+            href="#como-funciona"
+            className="rounded-xl px-5 py-3 text-sm font-medium text-texto-mute transition-colors duration-fast ease-reveal hover:bg-hover-surface hover:text-texto"
           >
-            <Link
-              to="/app"
-              className="group inline-flex items-center gap-2 self-start rounded-full bg-primary py-1 pl-5 pr-1 text-sm font-medium text-white transition-colors duration-fast ease-reveal hover:bg-primary-hover"
-            >
-              Acessar o mapa
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-base-1 transition-transform duration-fast ease-reveal group-hover:scale-110">
-                <ArrowRight className="h-4 w-4 text-white" />
-              </span>
-            </Link>
-          </motion.div>
-        </div>
+            Como funciona
+          </a>
+        </motion.div>
       </div>
+
+      <motion.div {...entrada(0.3)}>
+        <PreviewMapa className="aspect-[4/3] w-full" />
+      </motion.div>
     </section>
   );
 }

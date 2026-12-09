@@ -36,7 +36,7 @@ export default function Dashboard() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-12">
       <header>
-        <h1 className="text-2xl font-semibold text-texto">Dashboard</h1>
+        <h1 className="text-2xl font-medium text-texto">Dashboard</h1>
         <p className="mt-1 text-sm text-texto-mute">
           Indicadores do Índice de Caminhabilidade a partir das avaliações e dos problemas reportados.
         </p>

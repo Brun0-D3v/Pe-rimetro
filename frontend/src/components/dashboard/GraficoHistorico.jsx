@@ -32,7 +32,7 @@ export default function GraficoHistorico({ historico, carregando, erro, aoTentar
   return (
     <Card className="p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-base font-semibold text-texto">
+        <h2 className="text-base font-medium text-texto">
           {historico ? `Histórico: ${historico.trechoNome}` : "Histórico do trecho"}
         </h2>
         <Button variante="fantasma" onClick={aoFechar} aria-label="Fechar histórico">

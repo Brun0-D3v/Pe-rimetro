@@ -11,7 +11,7 @@ import ModalConfirmacao from "../ui/ModalConfirmacao";
 import Skeleton from "../ui/Skeleton";
 
 const classeCampo = "w-full rounded-lg border border-base-4 bg-base-2 px-3 py-2 text-sm text-texto";
-const classeRotulo = "text-xs font-semibold uppercase tracking-wide text-texto-mute";
+const classeRotulo = "text-xs font-medium text-texto-mute";
 
 function formatarData(iso) {
   if (!iso) return "Data desconhecida";
@@ -62,7 +62,7 @@ function ItemTrecho({ trecho, aoAtualizar }) {
     <li className="rounded-xl border border-base-4 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-texto">{trecho.nome}</h3>
+          <h3 className="text-sm font-medium text-texto">{trecho.nome}</h3>
           <p className="text-xs text-texto-mute">
             {trecho.regiaoNome} · Criado em {formatarData(trecho.criadoEm)}
           </p>
@@ -148,7 +148,7 @@ export default function ListaModeracaoTrechos() {
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-texto">Trechos cadastrados</h2>
+        <h2 className="text-lg font-medium text-texto">Trechos cadastrados</h2>
         <div className="flex items-center gap-2">
           <label htmlFor="filtro-trechos-status" className={classeRotulo}>
             Status do trecho

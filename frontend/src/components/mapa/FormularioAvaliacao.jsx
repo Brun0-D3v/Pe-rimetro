@@ -86,7 +86,7 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
               <label htmlFor={idCampo} className="text-sm font-medium text-texto">
                 {rotulo}
               </label>
-              <output htmlFor={idCampo} className="text-sm font-semibold text-texto">
+              <output htmlFor={idCampo} className="text-sm font-medium text-texto">
                 {notas[chave]}
               </output>
             </div>

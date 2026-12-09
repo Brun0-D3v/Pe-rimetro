@@ -6,6 +6,7 @@ import { useImagemAutenticada } from "../../hooks/useImagemAutenticada";
 import { useMinhasOcorrencias } from "../../hooks/useMinhasOcorrencias";
 import { useToast } from "../../hooks/useToast";
 import { editarOcorrencia, excluirOcorrencia } from "../../services/ocorrenciaService";
+import FalhaDeCarregamento from "./FalhaDeCarregamento";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
@@ -14,7 +15,7 @@ import ModalConfirmacao from "../ui/ModalConfirmacao";
 import Skeleton from "../ui/Skeleton";
 
 const classeCampo = "w-full rounded-lg border border-base-4 bg-base-2 px-3 py-2 text-sm text-texto";
-const classeRotulo = "text-xs font-semibold uppercase tracking-wide text-texto-mute";
+const classeRotulo = "text-xs font-medium text-texto-mute";
 
 function formatarData(iso) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -165,7 +166,7 @@ function ItemOcorrencia({ ocorrencia, categorias, aoEditar, aoExcluir }) {
     <li className="rounded-xl border border-base-4 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-texto">{ocorrencia.trechoNome}</h3>
+          <h3 className="text-sm font-medium text-texto">{ocorrencia.trechoNome}</h3>
           <p className="text-xs text-texto-mute">
             <span>{ocorrencia.categoria.nome}</span> · Reportado em {formatarData(ocorrencia.criadoEm)}
           </p>
@@ -244,7 +245,7 @@ export default function MinhasOcorrencias() {
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-texto">Minhas ocorrências</h2>
+        <h2 className="text-lg font-medium text-texto">Minhas ocorrências</h2>
         <div className="flex items-center gap-2">
           <label htmlFor="filtro-visibilidade" className={classeRotulo}>
             Visibilidade
@@ -264,14 +265,7 @@ export default function MinhasOcorrencias() {
 
       {carregando && itens.length === 0 && <Skeleton variante="item" quantidade={3} className="mt-4" />}
 
-      {erro && (
-        <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-indice-ruim">
-          <span>Não foi possível carregar suas ocorrências.</span>
-          <Button variante="secundario" onClick={tentarNovamente}>
-            Tentar de novo
-          </Button>
-        </div>
-      )}
+      {erro && <FalhaDeCarregamento erro={erro} aoTentarNovamente={tentarNovamente} />}
 
       {!carregando && !erro && total === 0 && (
         <p className="mt-4 text-sm text-texto-mute">Você ainda não reportou nenhum problema.</p>

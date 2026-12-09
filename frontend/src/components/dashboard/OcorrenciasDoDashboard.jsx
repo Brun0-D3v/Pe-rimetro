@@ -13,7 +13,7 @@ export default function OcorrenciasDoDashboard({ regiaoId, categoriaId }) {
 
   return (
     <Card className="p-5">
-      <h2 className="text-base font-semibold text-texto">
+      <h2 className="text-base font-medium text-texto">
         Problemas reportados{carregando && itens.length === 0 ? "" : ` (${total})`}
       </h2>
 
@@ -35,7 +35,7 @@ export default function OcorrenciasDoDashboard({ regiaoId, categoriaId }) {
           {itens.map((item) => (
             <li key={item.id} className="rounded-xl border border-base-4 p-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-texto">{item.categoria.nome}</span>
+                <span className="text-sm font-medium text-texto">{item.categoria.nome}</span>
                 <span className="text-xs text-texto-mute">{new Date(item.criadoEm).toLocaleDateString("pt-BR")}</span>
               </div>
               <p className="text-xs text-texto-mute">{item.trechoNome}</p>
