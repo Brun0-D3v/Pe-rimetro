@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Card from "../components/ui/Card";
-import MapaLeaflet from "../components/mapa/MapaLeaflet";
+import MapaMapLibre from "../components/mapa/MapaMapLibre";
 import PainelDetalheTrecho from "../components/mapa/PainelDetalheTrecho";
 import CabecalhoMapa from "../components/mapa/CabecalhoMapa";
 import PainelFiltros from "../components/mapa/PainelFiltros";
@@ -170,7 +170,7 @@ function MapaConteudo() {
 
   return (
     <div data-theme={tema} className="relative isolate h-[calc(100dvh-8rem)] w-full">
-      <MapaLeaflet
+      <MapaMapLibre
         trechos={trechosVisiveis}
         trechoSelecionadoId={trechoSelecionado?.id}
         onSelecionarTrecho={desenhando ? () => {} : setTrechoSelecionado}
@@ -184,7 +184,7 @@ function MapaConteudo() {
         aoLocalizar={aoLocalizar}
       >
         {desenhando && <CamadaDesenhoTrecho pontos={desenho.pontos} aoAdicionarPonto={desenho.adicionarPonto} />}
-      </MapaLeaflet>
+      </MapaMapLibre>
 
       {trechosVisiveis.length === 0 && (
         <p className="absolute left-1/2 top-20 z-[1000] -translate-x-1/2 rounded-full bg-base-3 px-4 py-2 text-sm text-texto-mute shadow-sm">
