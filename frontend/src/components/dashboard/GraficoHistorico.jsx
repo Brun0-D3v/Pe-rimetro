@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { COR_SEM_AVALIACAO, formatarIndice } from "../../config/indiceConfig";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
+import Skeleton from "../ui/Skeleton";
 
 const LARGURA = 560;
 const ALTURA = 200;
@@ -49,7 +50,7 @@ export default function GraficoHistorico({ historico, carregando, erro, aoTentar
         </div>
       )}
 
-      {carregando && !historico && !erro && <p className="mt-3 text-sm text-texto-mute">Carregando...</p>}
+      {carregando && !historico && !erro && <Skeleton variante="cartao" className="mt-3" />}
 
       {historico && pontos.length === 0 && (
         <p className="mt-3 text-sm text-texto-mute">Este trecho ainda não tem avaliações.</p>
