@@ -1,6 +1,6 @@
 // Apresentação das faixas do Índice de Caminhabilidade.
 // A faixa em si é decidida só no backend (campo `classificacao`); aqui há apenas
-// cores, rótulos e formatação. Leaflet exige hex, por isso os valores dos tokens
+// cores, rótulos e formatação. o MapLibre exige hex, por isso os valores dos tokens
 // --color-indice-* estão repetidos aqui.
 export const COR_SEM_AVALIACAO = "#60a5fa";
 

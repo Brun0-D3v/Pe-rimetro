@@ -103,7 +103,7 @@ export default function MapaMapLibre({
       <CentralizarNaPosicao posicao={posicaoUsuario} pedido={pedidoCentralizar} />
 
       <Source id="trechos" type="geojson" data={dadosTrechos}>
-        {/* Faixa larga e invisível: facilita clicar em linhas finas, como o Leaflet fazia. */}
+        {/* Faixa larga e invisível: facilita clicar em linhas finas, como o antigo mapa Leaflet fazia. */}
         <Layer
           id={CAMADA_ALCANCE}
           type="line"

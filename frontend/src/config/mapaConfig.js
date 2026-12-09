@@ -11,7 +11,7 @@ export const ESTILO_POR_TEMA = {
   [TEMA_CLARO]: "https://tiles.openfreemap.org/styles/positron",
 };
 
-// MapLibre usa lng/lat (ordem invertida em relação ao Leaflet).
+// MapLibre usa lng/lat (ordem inversa à de [lat, lng] usada pelo antigo Leaflet).
 export const CENTRO_PADRAO = { lng: -34.8711, lat: -8.0631 }; // Recife, Marco Zero
 export const ZOOM_PADRAO = 14;
 export const ZOOM_LOCALIZACAO = 17;
