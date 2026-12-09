@@ -1,11 +1,9 @@
 import { Crosshair, House, Minus, Plus } from "lucide-react";
-import { DomEvent } from "leaflet";
-import { useEffect, useRef } from "react";
-import { useMap } from "react-leaflet";
+import { useMap } from "react-map-gl/maplibre";
+import { paraLngLat } from "../../utils/geojsonMapa";
 
 export default function ControlesMapa({ centroPadrao, zoomPadrao, aoLocalizar, estadoLocalizacao }) {
-  const mapa = useMap();
-  const elementoRef = useRef(null);
+  const { current: mapa } = useMap();
 
   const classeBase =
     "flex h-9 w-9 items-center justify-center rounded-xl border border-base-4 bg-base-3 shadow-sm transition-colors duration-fast ease-reveal hover:bg-hover-surface";
@@ -18,14 +16,8 @@ export default function ControlesMapa({ centroPadrao, zoomPadrao, aoLocalizar, e
     estadoLocalizacao === "buscando" ? "animate-pulse" : "",
   ].join(" ");
 
-  useEffect(() => {
-    if (!elementoRef.current) return;
-    DomEvent.disableClickPropagation(elementoRef.current);
-    DomEvent.disableScrollPropagation(elementoRef.current);
-  }, []);
-
   return (
-    <div ref={elementoRef} className="absolute bottom-6 right-4 z-[1000] flex flex-col gap-2">
+    <div className="absolute bottom-12 right-4 z-[1000] flex flex-col gap-2">
       <button
         type="button"
         onClick={aoLocalizar}
@@ -35,15 +27,15 @@ export default function ControlesMapa({ centroPadrao, zoomPadrao, aoLocalizar, e
       >
         <Crosshair size={16} />
       </button>
-      <button type="button" onClick={() => mapa.zoomIn()} aria-label="Aumentar zoom" title="Aumentar zoom" className={classeBotao}>
+      <button type="button" onClick={() => mapa?.zoomIn()} aria-label="Aumentar zoom" title="Aumentar zoom" className={classeBotao}>
         <Plus size={16} />
       </button>
-      <button type="button" onClick={() => mapa.zoomOut()} aria-label="Diminuir zoom" title="Diminuir zoom" className={classeBotao}>
+      <button type="button" onClick={() => mapa?.zoomOut()} aria-label="Diminuir zoom" title="Diminuir zoom" className={classeBotao}>
         <Minus size={16} />
       </button>
       <button
         type="button"
-        onClick={() => mapa.setView(centroPadrao, zoomPadrao)}
+        onClick={() => mapa?.flyTo({ center: paraLngLat(centroPadrao), zoom: zoomPadrao })}
         aria-label="Voltar à visualização inicial"
         title="Voltar à visualização inicial"
         className={classeBotao}

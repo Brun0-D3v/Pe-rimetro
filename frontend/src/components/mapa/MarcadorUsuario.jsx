@@ -1,39 +1,39 @@
-import { Circle, CircleMarker } from "react-leaflet";
+import { useMemo } from "react";
+import { Layer, Source } from "react-map-gl/maplibre";
+import { circuloParaGeoJSON, pontoParaGeoJSON } from "../../utils/geojsonMapa";
 
 const COR_USUARIO = "#3b82f6";
 
-// Ponto do usuário com halo e círculo de precisão. Não é interativo:
-// não deve capturar cliques destinados aos trechos por baixo.
+// Ponto do usuário com halo e círculo de precisão. Camadas não interativas
+// (fora de `interactiveLayerIds`): não capturam cliques destinados aos trechos.
 export default function MarcadorUsuario({ posicao, precisao }) {
-  if (!posicao) return null;
-  const centro = [posicao.lat, posicao.lng];
+  const ponto = useMemo(() => (posicao ? pontoParaGeoJSON(posicao) : null), [posicao]);
+  const circulo = useMemo(
+    () => (posicao && precisao != null ? circuloParaGeoJSON(posicao.lat, posicao.lng, precisao) : null),
+    [posicao, precisao]
+  );
+  if (!ponto) return null;
 
   return (
     <>
-      {precisao != null && (
-        <Circle
-          center={centro}
-          radius={precisao}
-          pathOptions={{
-            color: COR_USUARIO,
-            weight: 1,
-            fillColor: COR_USUARIO,
-            fillOpacity: 0.12,
-            interactive: false,
+      {circulo && (
+        <Source id="usuario-precisao" type="geojson" data={circulo}>
+          <Layer id="usuario-precisao-area" type="fill" paint={{ "fill-color": COR_USUARIO, "fill-opacity": 0.12 }} />
+          <Layer id="usuario-precisao-borda" type="line" paint={{ "line-color": COR_USUARIO, "line-width": 1 }} />
+        </Source>
+      )}
+      <Source id="usuario-ponto" type="geojson" data={ponto}>
+        <Layer
+          id="usuario-ponto-circulo"
+          type="circle"
+          paint={{
+            "circle-radius": 8,
+            "circle-color": COR_USUARIO,
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 3,
           }}
         />
-      )}
-      <CircleMarker
-        center={centro}
-        radius={8}
-        pathOptions={{
-          color: "#ffffff",
-          weight: 3,
-          fillColor: COR_USUARIO,
-          fillOpacity: 1,
-          interactive: false,
-        }}
-      />
+      </Source>
     </>
   );
 }
