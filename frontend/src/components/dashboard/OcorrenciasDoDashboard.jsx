@@ -2,6 +2,7 @@ import { useOcorrenciasDoDashboard } from "../../hooks/useOcorrenciasDoDashboard
 import FotoOcorrencia from "../ocorrencia/FotoOcorrencia";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
+import Skeleton from "../ui/Skeleton";
 
 // Nunca exibe o autor: a API do Dashboard não o envia.
 export default function OcorrenciasDoDashboard({ regiaoId, categoriaId }) {
@@ -51,11 +52,11 @@ export default function OcorrenciasDoDashboard({ regiaoId, categoriaId }) {
         </ul>
       )}
 
-      {carregando && <p className="mt-3 text-sm text-texto-mute">Carregando...</p>}
+      {carregando && itens.length === 0 && <Skeleton variante="item" quantidade={3} className="mt-3" />}
 
       {temMais && !erro && (
         <div className="mt-3">
-          <Button variante="secundario" onClick={carregarMais} disabled={carregando}>
+          <Button variante="secundario" onClick={carregarMais} carregando={carregando && itens.length > 0}>
             Carregar mais
           </Button>
         </div>

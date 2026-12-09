@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LIMITES_CONTA } from "../../config/authConfig";
+import { useToast } from "../../hooks/useToast";
 import { alterarSenha } from "../../services/usuarioService";
 import { validarTrocaDeSenha } from "../../utils/validacaoAuth";
 import Button from "../ui/Button";
@@ -10,18 +11,15 @@ const MENSAGEM_SEM_CONEXAO = "Não foi possível alterar a senha. Verifique a co
 const CAMPOS = ["senhaAtual", "novaSenha", "confirmacao"];
 
 export default function AlterarSenha() {
+  const toast = useToast();
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
   const [erros, setErros] = useState({});
-  const [erroServidor, setErroServidor] = useState(null);
-  const [sucesso, setSucesso] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
   async function enviar(evento) {
     evento.preventDefault();
-    setSucesso(false);
-    setErroServidor(null);
     const encontrados = validarTrocaDeSenha({ senhaAtual, novaSenha, confirmacao });
     setErros(encontrados);
     const primeiroInvalido = CAMPOS.find((campo) => encontrados[campo]);
@@ -36,9 +34,9 @@ export default function AlterarSenha() {
       setSenhaAtual("");
       setNovaSenha("");
       setConfirmacao("");
-      setSucesso(true);
+      toast.sucesso("Senha alterada.");
     } catch (falha) {
-      setErroServidor(falha.response?.data?.mensagem ?? MENSAGEM_SEM_CONEXAO);
+      toast.erro(falha.response?.data?.mensagem ?? MENSAGEM_SEM_CONEXAO);
     } finally {
       setSalvando(false);
     }
@@ -81,20 +79,7 @@ export default function AlterarSenha() {
           erro={erros.confirmacao}
         />
 
-        <div aria-live="polite">
-          {sucesso && (
-            <p role="status" className="text-sm text-texto">
-              Senha alterada.
-            </p>
-          )}
-          {erroServidor && (
-            <p role="alert" className="text-sm text-indice-ruim">
-              {erroServidor}
-            </p>
-          )}
-        </div>
-
-        <Button type="submit" disabled={salvando}>
+        <Button type="submit" carregando={salvando}>
           {salvando ? "Alterando..." : "Alterar senha"}
         </Button>
       </form>

@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "../../hooks/useAuth";
+import { renderComToast } from "../../test/renderComToast";
 import { atualizarPerfil } from "../../services/authService";
 import DadosConta from "./DadosConta";
 
@@ -20,14 +21,14 @@ describe("DadosConta", () => {
   afterEach(cleanup);
 
   it("mostra e-mail, perfil e nome atuais", () => {
-    render(<DadosConta />);
+    renderComToast(<DadosConta />);
     expect(screen.getByText("ana@exemplo.com")).toBeTruthy();
     expect(screen.getByText("Cidadão")).toBeTruthy();
     expect(screen.getByLabelText("Nome").value).toBe("Ana");
   });
 
   it("só habilita salvar quando o nome mudou", () => {
-    render(<DadosConta />);
+    renderComToast(<DadosConta />);
     const botao = screen.getByRole("button", { name: "Salvar alterações" });
     expect(botao.disabled).toBe(true);
 
@@ -37,12 +38,14 @@ describe("DadosConta", () => {
 
   it("salva o nome novo e atualiza a sessão", async () => {
     atualizarPerfil.mockResolvedValue({ ...ana, nome: "Ana Maria" });
-    render(<DadosConta />);
+    renderComToast(<DadosConta />);
 
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "  Ana Maria " } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Perfil atualizado."));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Perfil atualizado.")
+    );
     expect(atualizarPerfil).toHaveBeenCalledWith({ nome: "Ana Maria", regiaoAtuacao: null });
     expect(atualizarUsuario).toHaveBeenCalledWith({ ...ana, nome: "Ana Maria" });
   });
@@ -50,7 +53,7 @@ describe("DadosConta", () => {
   it("mostra e salva a região de atuação sem espaços", async () => {
     useAuth.mockReturnValue({ usuario: { ...ana, regiaoAtuacao: "Boa Vista" }, atualizarUsuario });
     atualizarPerfil.mockResolvedValue({ ...ana, regiaoAtuacao: "Casa Amarela" });
-    render(<DadosConta />);
+    renderComToast(<DadosConta />);
 
     const campo = screen.getByLabelText("Região de atuação (opcional)");
     expect(campo.value).toBe("Boa Vista");
@@ -65,7 +68,7 @@ describe("DadosConta", () => {
   it("apagar a região envia nulo", async () => {
     useAuth.mockReturnValue({ usuario: { ...ana, regiaoAtuacao: "Boa Vista" }, atualizarUsuario });
     atualizarPerfil.mockResolvedValue({ ...ana, regiaoAtuacao: null });
-    render(<DadosConta />);
+    renderComToast(<DadosConta />);
 
     fireEvent.change(screen.getByLabelText("Região de atuação (opcional)"), { target: { value: "  " } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
@@ -74,7 +77,7 @@ describe("DadosConta", () => {
   });
 
   it("não chama o servidor com nome curto demais", () => {
-    render(<DadosConta />);
+    renderComToast(<DadosConta />);
 
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "A" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
@@ -85,12 +88,13 @@ describe("DadosConta", () => {
 
   it("mostra a mensagem do backend quando salvar falha", async () => {
     atualizarPerfil.mockRejectedValue({ response: { data: { mensagem: "Sessão inválida" } } });
-    render(<DadosConta />);
+    renderComToast(<DadosConta />);
 
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana Maria" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Sessão inválida");
+    expect((await screen.findByRole("alert")).textContent).toContain("Sessão inválida");
+    expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Sessão inválida");
     expect(atualizarUsuario).not.toHaveBeenCalled();
   });
 });

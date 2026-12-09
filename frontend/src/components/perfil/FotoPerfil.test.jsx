@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "../../hooks/useAuth";
+import { renderComToast } from "../../test/renderComToast";
 import { enviarFotoPerfil, removerFotoPerfil } from "../../services/usuarioService";
 import FotoPerfil from "./FotoPerfil";
 
@@ -29,45 +30,49 @@ describe("FotoPerfil", () => {
   });
 
   it("avisa que só o dono vê e não mostra remover sem foto", () => {
-    render(<FotoPerfil />);
+    renderComToast(<FotoPerfil />);
     expect(screen.getByText("Só você vê esta foto.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remover foto" })).toBeNull();
   });
 
   it("envia a foto escolhida e atualiza a sessão", async () => {
     enviarFotoPerfil.mockResolvedValue({ ...ana, fotoVersao: "v1" });
-    render(<FotoPerfil />);
+    renderComToast(<FotoPerfil />);
     const escolhida = arquivo("eu.png", "image/png");
 
     fireEvent.change(screen.getByLabelText("Escolher foto"), { target: { files: [escolhida] } });
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Foto atualizada."));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Foto atualizada.")
+    );
     expect(enviarFotoPerfil).toHaveBeenCalledWith(escolhida);
     expect(atualizarUsuario).toHaveBeenCalledWith({ ...ana, fotoVersao: "v1" });
   });
 
   it("recusa tipo inválido sem chamar o servidor", () => {
-    render(<FotoPerfil />);
+    renderComToast(<FotoPerfil />);
     fireEvent.change(screen.getByLabelText("Escolher foto"), { target: { files: [arquivo("eu.gif", "image/gif")] } });
-    expect(screen.getByRole("alert").textContent).toBe("Use uma imagem JPEG, PNG ou WebP.");
+    expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Use uma imagem JPEG, PNG ou WebP.");
     expect(enviarFotoPerfil).not.toHaveBeenCalled();
   });
 
   it("remove a foto existente", async () => {
     useAuth.mockReturnValue({ usuario: { ...ana, fotoVersao: "v1" }, atualizarUsuario });
     removerFotoPerfil.mockResolvedValue();
-    render(<FotoPerfil />);
+    renderComToast(<FotoPerfil />);
 
     fireEvent.click(screen.getByRole("button", { name: "Remover foto" }));
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Foto removida."));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Foto removida.")
+    );
     expect(atualizarUsuario).toHaveBeenCalledWith({ ...ana, fotoVersao: null });
   });
 
   it("mostra a mensagem do servidor quando o envio falha", async () => {
     enviarFotoPerfil.mockRejectedValue({ response: { data: { mensagem: "Envie uma imagem JPEG, PNG ou WebP" } } });
-    render(<FotoPerfil />);
+    renderComToast(<FotoPerfil />);
     fireEvent.change(screen.getByLabelText("Escolher foto"), { target: { files: [arquivo("eu.png", "image/png")] } });
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Envie uma imagem JPEG, PNG ou WebP"));
+    expect((await screen.findByRole("alert")).textContent).toContain("Envie uma imagem JPEG, PNG ou WebP");
   });
 });

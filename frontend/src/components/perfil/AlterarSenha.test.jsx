@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderComToast } from "../../test/renderComToast";
 import { alterarSenha } from "../../services/usuarioService";
 import AlterarSenha from "./AlterarSenha";
 
@@ -21,19 +22,21 @@ describe("AlterarSenha", () => {
 
   it("troca a senha, mostra confirmação e limpa os campos", async () => {
     alterarSenha.mockResolvedValue();
-    render(<AlterarSenha />);
+    renderComToast(<AlterarSenha />);
 
     preencher("senha-antiga", "senha-nova-1", "senha-nova-1");
     enviar();
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Senha alterada."));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Senha alterada.")
+    );
     expect(alterarSenha).toHaveBeenCalledWith({ senhaAtual: "senha-antiga", novaSenha: "senha-nova-1" });
     expect(screen.getByLabelText("Senha atual").value).toBe("");
     expect(screen.getByLabelText("Nova senha").value).toBe("");
   });
 
   it("não chama o servidor quando a confirmação não confere e foca o campo", () => {
-    render(<AlterarSenha />);
+    renderComToast(<AlterarSenha />);
 
     preencher("senha-antiga", "senha-nova-1", "outra-coisa-1");
     enviar();
@@ -44,7 +47,7 @@ describe("AlterarSenha", () => {
   });
 
   it("valida senha atual vazia, nova curta e nova igual à atual", () => {
-    render(<AlterarSenha />);
+    renderComToast(<AlterarSenha />);
 
     preencher("", "curta", "curta");
     enviar();
@@ -59,12 +62,13 @@ describe("AlterarSenha", () => {
 
   it("mostra a mensagem do backend quando a senha atual está errada", async () => {
     alterarSenha.mockRejectedValue({ response: { status: 400, data: { mensagem: "Senha atual incorreta" } } });
-    render(<AlterarSenha />);
+    renderComToast(<AlterarSenha />);
 
     preencher("senha-errada", "senha-nova-1", "senha-nova-1");
     enviar();
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Senha atual incorreta");
+    expect((await screen.findByRole("alert")).textContent).toContain("Senha atual incorreta");
+    expect(screen.getByRole("region", { name: "Avisos" }).textContent).toContain("Senha atual incorreta");
     expect(screen.queryByText("Senha alterada.")).toBeNull();
   });
 });

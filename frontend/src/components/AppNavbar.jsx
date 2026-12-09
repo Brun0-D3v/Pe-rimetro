@@ -1,11 +1,10 @@
 import { Link, NavLink } from "react-router-dom";
-import { AlertTriangle, ClipboardCheck, Home, LayoutDashboard, LogIn, LogOut, Map, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Home, LayoutDashboard, LogIn, LogOut, Map, ShieldCheck } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import Avatar from "./perfil/Avatar";
 
 const links = [
   { to: "/app", label: "Mapa", icon: Map, end: true },
-  { to: "/app/avaliacao", label: "Avaliação", icon: ClipboardCheck },
   { to: "/app/ocorrencia", label: "Ocorrência", icon: AlertTriangle },
   { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard },
 ];

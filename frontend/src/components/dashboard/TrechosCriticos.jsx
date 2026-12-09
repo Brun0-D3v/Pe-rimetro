@@ -3,6 +3,7 @@ import { formatarIndice, rotuloDaClassificacao, tomDaClassificacao } from "../..
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
+import Skeleton from "../ui/Skeleton";
 
 function textoAvaliacoes(total) {
   return total === 1 ? "1 avaliação" : `${total} avaliações`;
@@ -26,7 +27,7 @@ export default function TrechosCriticos({ trechos, dimensao, carregando, erro, a
         </div>
       )}
 
-      {carregando && !trechos && !erro && <p className="mt-3 text-sm text-texto-mute">Carregando...</p>}
+      {carregando && !trechos && !erro && <Skeleton variante="item" quantidade={3} className="mt-3" />}
 
       {trechos && trechos.length === 0 && (
         <p className="mt-3 text-sm text-texto-mute">Nenhum trecho avaliado neste filtro.</p>
