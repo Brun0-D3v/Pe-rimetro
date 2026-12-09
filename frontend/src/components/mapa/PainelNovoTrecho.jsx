@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LIMITES_TRECHO } from "../../config/trechoConfig";
 import Button from "../ui/Button";
-import Card from "../ui/Card";
+import PainelMapa from "./PainelMapa";
 
 function resumo(pontos, comprimento) {
   if (pontos.length === 0) return "Nenhum ponto marcado ainda.";
@@ -13,9 +13,6 @@ export default function PainelNovoTrecho({
   pontos,
   comprimento,
   motivoInvalido,
-  regioes,
-  regiaoSugeridaId,
-  regiaoTravadaId,
   salvando,
   aoDesfazer,
   aoLimpar,
@@ -23,21 +20,16 @@ export default function PainelNovoTrecho({
   aoSalvar,
 }) {
   const [nome, setNome] = useState("");
-  const [regiaoEscolhidaId, setRegiaoEscolhidaId] = useState(null);
-
-  // Com filtro de região ativo a região é a do filtro; senão vale a escolha da pessoa,
-  // ou a sugestão (região do trecho cadastrado mais próximo do primeiro ponto).
-  const regiaoId = regiaoTravadaId ?? regiaoEscolhidaId ?? regiaoSugeridaId ?? "";
   const nomeLimpo = nome.trim();
-  const podeSalvar = !motivoInvalido && nomeLimpo.length > 0 && regiaoId !== "" && !salvando;
+  const podeSalvar = !motivoInvalido && nomeLimpo.length > 0 && !salvando;
 
   function enviar(evento) {
     evento.preventDefault();
-    if (podeSalvar) aoSalvar({ nome: nomeLimpo, regiaoId });
+    if (podeSalvar) aoSalvar({ nome: nomeLimpo });
   }
 
   return (
-    <Card className="absolute right-4 top-20 z-[1000] w-[calc(100%-2rem)] max-w-sm">
+    <PainelMapa rotulo="Novo trecho" compacto>
       <h2 className="text-lg font-semibold text-texto">Novo trecho</h2>
       <p className="mt-1 text-sm text-texto-mute">
         Toque no mapa para marcar os pontos do trecho, na ordem em que se caminha.
@@ -64,31 +56,6 @@ export default function PainelNovoTrecho({
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="novo-trecho-regiao" className="text-xs font-semibold uppercase tracking-wide text-texto-mute">
-            Região
-          </label>
-          <select
-            id="novo-trecho-regiao"
-            value={regiaoId}
-            disabled={salvando || regiaoTravadaId !== null}
-            onChange={(evento) => setRegiaoEscolhidaId(evento.target.value || null)}
-            className="rounded-lg border border-base-4 bg-base-2 px-3 py-2 text-sm text-texto"
-          >
-            <option value="">Escolha a região</option>
-            {regioes.map((regiao) => (
-              <option key={regiao.id} value={regiao.id}>
-                {regiao.nome}
-              </option>
-            ))}
-          </select>
-          {regiaoTravadaId !== null && (
-            <p className="text-xs text-texto-mute">
-              Há um filtro de região ativo; para usar outra região, limpe o filtro antes de traçar.
-            </p>
-          )}
-        </div>
-
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={!podeSalvar} carregando={salvando}>
             {salvando ? "Salvando..." : "Salvar trecho"}
@@ -104,6 +71,6 @@ export default function PainelNovoTrecho({
           </Button>
         </div>
       </form>
-    </Card>
+    </PainelMapa>
   );
 }

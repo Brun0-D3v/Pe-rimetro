@@ -49,7 +49,7 @@ export default function TrechosCriticos({ trechos, dimensao, carregando, erro, a
                   {trecho.nome}
                 </p>
                 <p className="text-xs text-texto-mute">
-                  {trecho.regiaoNome} · {textoAvaliacoes(trecho.totalAvaliacoes)}
+                  {trecho.regiaoNome ?? "Sem região"} · {textoAvaliacoes(trecho.totalAvaliacoes)}
                 </p>
               </div>
               <div className="flex items-center gap-2">

@@ -9,6 +9,7 @@ import PainelFiltros from "../components/mapa/PainelFiltros";
 import LegendaMapa from "../components/mapa/LegendaMapa";
 import AvisoLocalizacao from "../components/mapa/AvisoLocalizacao";
 import CamadaDesenhoTrecho from "../components/mapa/CamadaDesenhoTrecho";
+import PainelMapa from "../components/mapa/PainelMapa";
 import PainelNovoTrecho from "../components/mapa/PainelNovoTrecho";
 import ModalExplicacaoLocalizacao from "../components/mapa/ModalExplicacaoLocalizacao";
 import { ThemeProvider, useTheme } from "../context/ThemeContext";
@@ -22,13 +23,19 @@ import { useContagemOcorrencias } from "../hooks/useContagemOcorrencias";
 import { useTrechos } from "../hooks/useTrechos";
 import { useRegioes } from "../hooks/useRegioes";
 import { criarTrecho } from "../services/trechoService";
-import { pontoMedio, regiaoMaisProxima } from "../utils/geometria";
+import { pontoMedio } from "../utils/geometria";
+
+// Abaixo do breakpoint `sm` do Tailwind (640px). Sem matchMedia (testes), conta como tela grande.
+function telaPequena() {
+  return typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches === true;
+}
 
 function MapaConteudo() {
   const { tema } = useTheme();
   const [regiaoSelecionadaId, setRegiaoSelecionadaId] = useState(null);
   const [trechoSelecionado, setTrechoSelecionado] = useState(null);
-  const [recolhido, setRecolhido] = useState(false);
+  // No celular o painel de filtros começa recolhido, para não cobrir o mapa.
+  const [recolhido, setRecolhido] = useState(telaPequena);
   const [mostrarInativos, setMostrarInativos] = useState(true);
   const [busca, setBusca] = useState("");
   const [focoBusca, setFocoBusca] = useState(null);
@@ -127,7 +134,7 @@ function MapaConteudo() {
     setDesenhando(true);
   }
 
-  async function salvarTrecho({ nome, regiaoId }) {
+  async function salvarTrecho({ nome }) {
     setSalvandoTrecho(true);
     try {
       const centro = pontoMedio(desenho.pontos);
@@ -136,7 +143,9 @@ function MapaConteudo() {
         geometria: desenho.pontos,
         latitude: centro.lat,
         longitude: centro.lng,
-        regiaoId,
+        // A região não é pedida no formulário. Com o filtro de região ativo, o trecho
+        // entra nela (para continuar visível no filtro); senão fica sem região.
+        regiaoId: regiaoSelecionadaId ?? null,
       });
       adicionarTrecho(novoTrecho);
       setTrechoSelecionado(novoTrecho);
@@ -233,9 +242,9 @@ function MapaConteudo() {
       />
 
       {conviteLogin && !autenticado && !desenhando && !trechoSelecionado && (
-        <Card className="absolute right-4 top-20 z-[1000] w-[calc(100%-2rem)] max-w-sm">
+        <PainelMapa rotulo="Entrar para adicionar trecho" compacto>
           <ConviteLogin mensagem="Entre para adicionar um trecho ao mapa." aoDispensar={() => setConviteLogin(false)} />
-        </Card>
+        </PainelMapa>
       )}
 
       {desenhando && (
@@ -243,9 +252,6 @@ function MapaConteudo() {
           pontos={desenho.pontos}
           comprimento={desenho.comprimento}
           motivoInvalido={desenho.motivoInvalido}
-          regioes={regioes}
-          regiaoSugeridaId={regiaoMaisProxima(desenho.pontos, trechos)}
-          regiaoTravadaId={regiaoSelecionadaId}
           salvando={salvandoTrecho}
           aoDesfazer={desenho.desfazerPonto}
           aoLimpar={desenho.limpar}

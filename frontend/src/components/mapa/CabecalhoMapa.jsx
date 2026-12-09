@@ -11,7 +11,7 @@ export default function CabecalhoMapa({
   aoAlternarDesenho,
 }) {
   return (
-    <div className="absolute left-4 right-4 top-4 z-[1000] flex items-center gap-3 rounded-2xl border border-base-4 bg-base-3 px-4 py-2.5 shadow-sm">
+    <div className="absolute left-4 right-4 top-4 z-[1010] flex items-center gap-3 rounded-2xl border border-base-4 bg-base-3 px-4 py-2.5 shadow-sm">
       <span className="text-sm font-semibold text-texto">Pé-rímetro</span>
 
       <div className="relative max-w-sm flex-1">

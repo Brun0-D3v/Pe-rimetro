@@ -83,6 +83,9 @@ public class TrechoService {
     }
 
     private Regiao buscarRegiao(UUID regiaoId) {
+        if (regiaoId == null) {
+            return null;
+        }
         return regiaoRepository.findById(regiaoId)
                 .orElseThrow(() -> new RegiaoNaoEncontradaException("Região não encontrada: " + regiaoId));
     }

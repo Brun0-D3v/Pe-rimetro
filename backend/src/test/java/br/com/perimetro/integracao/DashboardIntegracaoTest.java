@@ -237,6 +237,43 @@ class DashboardIntegracaoTest extends IntegracaoBase {
                 .andExpect(jsonPath("$.regioes.length()").value(1));
     }
 
+    @Test
+    void trechoSemRegiaoEntraNosIndicadoresSemAparecerNoFiltroDeRegiao() throws Exception {
+        Regiao centro = regiao("Centro");
+        Trecho noCentro = trecho("Rua A", centro);
+        Trecho semRegiao = trecho("Rua Solta", null);
+        avaliar(noCentro, 8);
+        avaliar(semRegiao, 2);
+        reportar(semRegiao, 0);
+
+        mockMvc.perform(get("/api/v1/dashboard/indicadores").header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalTrechos").value(2))
+                .andExpect(jsonPath("$.totalAvaliacoes").value(2))
+                .andExpect(jsonPath("$.mediasPorDimensao[?(@.dimensao == 'CALCADA')].media").value(5.0))
+                .andExpect(jsonPath("$.totalOcorrencias").value(1))
+                .andExpect(jsonPath("$.regioes.length()").value(2))
+                .andExpect(jsonPath("$.regioes[0].nome").value("Sem região"))
+                .andExpect(jsonPath("$.regioes[0].regiaoId").doesNotExist())
+                .andExpect(jsonPath("$.regioes[1].nome").value("Centro"));
+
+        mockMvc.perform(get("/api/v1/dashboard/trechos-criticos").header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].nome").value("Rua Solta"))
+                .andExpect(jsonPath("$[0].regiaoNome").doesNotExist());
+
+        mockMvc.perform(get("/api/v1/dashboard/ocorrencias").header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1));
+
+        mockMvc.perform(get("/api/v1/dashboard/indicadores").param("regiaoId", centro.getId().toString())
+                        .header("Authorization", autorizacao(Perfil.CIDADAO)))
+                .andExpect(jsonPath("$.totalTrechos").value(1))
+                .andExpect(jsonPath("$.totalAvaliacoes").value(1))
+                .andExpect(jsonPath("$.totalOcorrencias").value(0));
+    }
+
     private void criarInativoAvaliado(Regiao regiao) {
         Trecho inativo = trechoRepository.save(new Trecho("Rua Inativa", List.of(new PontoDto(-8.06, -34.87)),
                 -8.06, -34.87, AtivoInativo.INATIVO, regiao));

@@ -25,7 +25,7 @@ public class TrechoRequestDto {
     @NotNull(message = "longitude é obrigatória")
     private final Double longitude;
 
-    @NotNull(message = "regiaoId é obrigatório")
+    // Opcional: nulo cadastra o trecho sem região.
     private final UUID regiaoId;
 
     private final AtivoInativo status;

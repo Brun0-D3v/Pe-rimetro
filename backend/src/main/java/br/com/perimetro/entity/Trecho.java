@@ -60,7 +60,8 @@ public class Trecho {
     private Instant criadoEm;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "regiao_id", nullable = false)
+    // Opcional desde a V15: o trecho pode ser cadastrado sem região.
+    @JoinColumn(name = "regiao_id")
     private Regiao regiao;
 
     protected Trecho() {

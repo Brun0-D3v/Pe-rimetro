@@ -243,7 +243,7 @@ export default function FormularioOcorrencia({ trechoId, aoConcluir, aoCancelar 
         ))}
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {!registrada && (
           <Button type="submit" disabled={enviando} carregando={enviando}>
             {enviando ? "Enviando..." : "Enviar ocorrência"}

@@ -35,6 +35,12 @@ describe("TrechosCriticos", () => {
     expect(screen.getByText(/· 1 avaliação$/)).toBeTruthy();
   });
 
+  it("mostra Sem região para trecho cadastrado sem região", () => {
+    renderizar({ trechos: [{ ...trechos[0], regiaoNome: null }] });
+
+    expect(screen.getByText(/^Sem região ·/)).toBeTruthy();
+  });
+
   it("numera o ranking na ordem recebida", () => {
     renderizar();
 

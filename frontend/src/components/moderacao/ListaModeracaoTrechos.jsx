@@ -64,7 +64,7 @@ function ItemTrecho({ trecho, aoAtualizar }) {
         <div>
           <h3 className="text-sm font-semibold text-texto">{trecho.nome}</h3>
           <p className="text-xs text-texto-mute">
-            {trecho.regiaoNome} · Criado em {formatarData(trecho.criadoEm)}
+            {trecho.regiaoNome ?? "Sem região"} · Criado em {formatarData(trecho.criadoEm)}
           </p>
           <p className="text-xs text-texto-mute">Autor: {trecho.autorNome ?? "Autor removido ou anônimo"}</p>
           <p className="text-xs text-texto-mute">

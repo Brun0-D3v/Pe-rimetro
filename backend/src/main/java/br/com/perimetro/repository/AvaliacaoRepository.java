@@ -44,16 +44,16 @@ public interface AvaliacaoRepository extends JpaRepository<Avaliacao, UUID> {
                    avg(a.notaArborizacao) as arborizacao,
                    avg(a.notaTravessias) as travessias,
                    avg(a.notaMobiliario) as mobiliario
-            from Avaliacao a
-            where a.trecho.status = br.com.perimetro.entity.AtivoInativo.ATIVO
-              and (:regiaoId is null or a.trecho.regiao.id = :regiaoId)
+            from Avaliacao a join a.trecho t
+            where t.status = br.com.perimetro.entity.AtivoInativo.ATIVO
+              and (:regiaoId is null or t.regiao.id = :regiaoId)
             """)
     MediasPorDimensao mediasGerais(@Param("regiaoId") UUID regiaoId);
 
     @Query("""
-            select count(a) from Avaliacao a
-            where a.trecho.status = br.com.perimetro.entity.AtivoInativo.ATIVO
-              and (:regiaoId is null or a.trecho.regiao.id = :regiaoId)
+            select count(a) from Avaliacao a join a.trecho t
+            where t.status = br.com.perimetro.entity.AtivoInativo.ATIVO
+              and (:regiaoId is null or t.regiao.id = :regiaoId)
             """)
     long contarAtivas(@Param("regiaoId") UUID regiaoId);
 
@@ -66,7 +66,7 @@ public interface AvaliacaoRepository extends JpaRepository<Avaliacao, UUID> {
                    avg(a.notaTravessias) as travessias,
                    avg(a.notaMobiliario) as mobiliario,
                    count(a) as total
-            from Avaliacao a join a.trecho t join t.regiao r
+            from Avaliacao a join a.trecho t left join t.regiao r
             where t.status = br.com.perimetro.entity.AtivoInativo.ATIVO
               and (:regiaoId is null or r.id = :regiaoId)
             group by t.id, t.nome, r.nome, t.indiceAtual

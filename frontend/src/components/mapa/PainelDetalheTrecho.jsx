@@ -3,13 +3,13 @@ import { X } from "lucide-react";
 import { formatarIndice, rotuloDaClassificacao, tomDaClassificacao } from "../../config/indiceConfig";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
-import Card from "../ui/Card";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../hooks/useToast";
 import ConviteLogin from "./ConviteLogin";
 import FormularioOcorrencia from "../ocorrencia/FormularioOcorrencia";
 import ListaOcorrenciasTrecho from "../ocorrencia/ListaOcorrenciasTrecho";
 import FormularioAvaliacao from "./FormularioAvaliacao";
+import PainelMapa from "./PainelMapa";
 
 function textoTotal(total) {
   return total === 1 ? "1 avaliação" : `${total} avaliações`;
@@ -45,10 +45,10 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
   }
 
   return (
-    <Card className="absolute top-20 right-4 z-[1000] w-[calc(100%-2rem)] max-w-sm">
+    <PainelMapa rotulo="Detalhes do trecho">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-texto">{trecho.nome}</h2>
+        <div className="flex min-w-0 flex-col gap-2">
+          <h2 className="break-words text-lg font-semibold text-texto">{trecho.nome}</h2>
           <div className="flex flex-wrap gap-2">
             <Badge tom={tomDaClassificacao(trecho.classificacao)}>{rotuloDaClassificacao(trecho.classificacao)}</Badge>
             <Badge tom="neutro">{trecho.status}</Badge>
@@ -119,6 +119,6 @@ export default function PainelDetalheTrecho({ trecho, aoFechar, aoAvaliado, aoRe
       )}
 
       <ListaOcorrenciasTrecho trechoId={trecho.id} versao={versaoOcorrencias} />
-    </Card>
+    </PainelMapa>
   );
 }

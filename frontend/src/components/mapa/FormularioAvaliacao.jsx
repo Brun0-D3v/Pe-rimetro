@@ -72,7 +72,7 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
   }
 
   return (
-    <form onSubmit={enviar} className="mt-4 flex max-h-[50dvh] flex-col gap-4 overflow-y-auto pr-1">
+    <form onSubmit={enviar} className="mt-4 flex flex-col gap-4">
       {anterior && (
         <p role="status" className="rounded-lg bg-base-2 px-3 py-2 text-sm text-texto">
           Você já avaliou este trecho. Enviar de novo substitui a sua avaliação anterior.
@@ -113,7 +113,7 @@ export default function FormularioAvaliacao({ trechoId, aoConcluir, aoCancelar }
         );
       })}
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={ocupado || carregandoAnterior} carregando={enviando}>
           {enviando ? "Enviando..." : anterior ? "Atualizar avaliação" : "Enviar avaliação"}
         </Button>
