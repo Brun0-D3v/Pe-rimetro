@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "../hooks/useAuth";
+import { renderComToast } from "../test/renderComToast";
 import Login from "./Login";
 
 vi.mock("../hooks/useAuth", () => ({ useAuth: vi.fn() }));
@@ -13,15 +14,14 @@ function Destino() {
 
 function montar(auth, url = "/entrar") {
   useAuth.mockReturnValue(auth);
-  return render(
-    <MemoryRouter initialEntries={[url]}>
-      <Routes>
-        <Route path="/entrar" element={<Login />} />
-        <Route path="/app" element={<Destino />} />
-        <Route path="/app/dashboard" element={<Destino />} />
-        <Route path="/cadastrar" element={<Destino />} />
-      </Routes>
-    </MemoryRouter>
+  return renderComToast(
+    <Routes>
+      <Route path="/entrar" element={<Login />} />
+      <Route path="/app" element={<Destino />} />
+      <Route path="/app/dashboard" element={<Destino />} />
+      <Route path="/cadastrar" element={<Destino />} />
+    </Routes>,
+    { rota: url }
   );
 }
 
@@ -91,9 +91,12 @@ describe("Login", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Verifique a conexão");
   });
 
-  it("exibe o aviso de sessão expirada", () => {
-    montar({ autenticado: false, entrar, aviso: "Sua sessão expirou. Entre novamente." });
-    expect(screen.getByRole("status").textContent).toBe("Sua sessão expirou. Entre novamente.");
+  it("mostra o aviso de sessão expirada como toast", () => {
+    const limparAviso = vi.fn();
+    montar({ autenticado: false, entrar, aviso: "Sua sessão expirou. Entre novamente.", limparAviso });
+    const regiao = screen.getByRole("region", { name: "Avisos" });
+    expect(regiao.textContent).toContain("Sua sessão expirou. Entre novamente.");
+    expect(limparAviso).toHaveBeenCalledTimes(1);
   });
 
   it("quem já está logado é redirecionado", () => {

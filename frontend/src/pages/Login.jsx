@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import CampoTexto from "../components/ui/CampoTexto";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../hooks/useToast";
 import { retornoSeguro } from "../utils/rotas";
 import { validarLogin } from "../utils/validacaoAuth";
 
 const MENSAGEM_SEM_CONEXAO = "Não foi possível entrar. Verifique a conexão e tente novamente.";
 
 export default function Login() {
-  const { autenticado, entrar, aviso } = useAuth();
+  const { autenticado, entrar, aviso, limparAviso } = useAuth();
+  const toast = useToast();
   const navegar = useNavigate();
   const [parametros] = useSearchParams();
   const retorno = retornoSeguro(parametros.get("retorno"));
@@ -20,6 +22,12 @@ export default function Login() {
   const [erros, setErros] = useState({});
   const [erroServidor, setErroServidor] = useState(null);
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    if (!aviso) return;
+    toast.info(aviso);
+    limparAviso();
+  }, [aviso, toast, limparAviso]);
 
   if (autenticado && !enviando) {
     return <Navigate to={retorno} replace />;
@@ -51,12 +59,6 @@ export default function Login() {
       <Card>
         <h1 className="text-xl font-semibold text-texto">Entrar</h1>
         <p className="mt-1 text-sm text-texto-mute">Entre para avaliar trechos e cadastrar novos caminhos.</p>
-
-        {aviso && (
-          <p role="status" className="mt-4 rounded-lg bg-base-2 px-3 py-2 text-sm text-texto">
-            {aviso}
-          </p>
-        )}
 
         <form onSubmit={enviar} noValidate className="mt-5 flex flex-col gap-4">
           <CampoTexto
