@@ -1,7 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
-import Avaliacao from "./pages/Avaliacao";
 import Dashboard from "./pages/Dashboard";
 import Mapa from "./pages/Mapa";
 import Ocorrencia from "./pages/Ocorrencia";
@@ -18,7 +17,6 @@ export function RotasDoApp() {
       <Route index element={<Landing />} />
       <Route element={<Layout />}>
         <Route path="app" element={<Mapa />} />
-        <Route path="app/avaliacao" element={<Avaliacao />} />
         <Route path="app/ocorrencia" element={<Ocorrencia />} />
         <Route path="entrar" element={<Login />} />
         <Route path="cadastrar" element={<Cadastro />} />

@@ -7,7 +7,6 @@ import { RotasDoApp } from "./App";
 vi.mock("./hooks/useAuth", () => ({ useAuth: vi.fn() }));
 vi.mock("./pages/Landing", () => ({ default: () => <h1>Landing</h1> }));
 vi.mock("./pages/Mapa", () => ({ default: () => <h1>Página Mapa</h1> }));
-vi.mock("./pages/Avaliacao", () => ({ default: () => <h1>Página Avaliação</h1> }));
 vi.mock("./pages/Ocorrencia", () => ({ default: () => <h1>Página Ocorrência</h1> }));
 vi.mock("./pages/Login", () => ({ default: () => <h1>Página Entrar</h1> }));
 vi.mock("./pages/Cadastro", () => ({ default: () => <h1>Página Cadastrar</h1> }));
@@ -47,7 +46,6 @@ describe("Rotas do App", () => {
 
   it.each([
     ["/app", "Página Mapa"],
-    ["/app/avaliacao", "Página Avaliação"],
     ["/app/ocorrencia", "Página Ocorrência"],
     ["/entrar", "Página Entrar"],
     ["/cadastrar", "Página Cadastrar"],
