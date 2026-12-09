@@ -60,6 +60,7 @@ describe("Rotas do App", () => {
 
   it("moderação exige administrador", async () => {
     montar("/app/moderacao", { autenticado: true, ehAdmin: false });
+    expect(await screen.findByRole("heading", { name: "Página Mapa" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Página Moderação" })).toBeNull();
   });
 
@@ -68,8 +69,9 @@ describe("Rotas do App", () => {
     expect(await screen.findByRole("heading", { name: "Página Moderação" })).toBeTruthy();
   });
 
-  it("perfil sem login não mostra a página", () => {
+  it("perfil sem login não mostra a página", async () => {
     montar("/app/perfil", { autenticado: false, ehAdmin: false });
+    expect(await screen.findByRole("heading", { name: "Página Entrar" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Página Perfil" })).toBeNull();
   });
 

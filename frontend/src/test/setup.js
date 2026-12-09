@@ -25,3 +25,6 @@ if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.sho
     });
   }
 }
+
+// O jsdom não implementa window.scrollTo (só loga "Not implemented"); stub para manter a saída limpa.
+window.scrollTo = () => {};

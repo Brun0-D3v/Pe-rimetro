@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "framer-motion";
 import { useContext, useEffect, useRef, useState } from "react";
 import { UNSAFE_LocationContext as LocationContext, useLocation, useOutlet } from "react-router-dom";
 
@@ -7,19 +7,21 @@ const EASE_REVEAL = [0.16, 1, 0.3, 1];
 // Constante para que o onAnimationComplete distinga a entrada (mesma referência) da saída.
 const ANIMACAO_ENTRADA = { opacity: 1, y: 0, transition: { duration: 0.25, ease: EASE_REVEAL } };
 
-// Guarda o outlet e a localização da rota em que nasceu: durante a saída, a página antiga continua
-// renderizada e não pode enxergar a nova URL (senão uma RotaProtegida redirecionaria em laço).
+// Enquanto a página está presente ela recebe outlet e localização ao vivo; ao sair (isPresent=false)
+// mantém o último instantâneo, para não enxergar a nova URL (senão uma RotaProtegida redirecionaria em laço).
 function OutletCongelado() {
+  const isPresent = useIsPresent();
   const outlet = useOutlet();
   const localizacao = useContext(LocationContext);
-  const [congelado] = useState(outlet);
-  const [localizacaoCongelada] = useState(localizacao);
-  return <LocationContext.Provider value={localizacaoCongelada}>{congelado}</LocationContext.Provider>;
+  const [instantaneo, setInstantaneo] = useState({ outlet, localizacao });
+  // Atualiza o instantâneo só quando a localização muda (o outlet é um elemento novo a cada render).
+  if (isPresent && instantaneo.localizacao !== localizacao) setInstantaneo({ outlet, localizacao });
+  const atual = isPresent ? { outlet, localizacao } : instantaneo;
+  return <LocationContext.Provider value={atual.localizacao}>{atual.outlet}</LocationContext.Provider>;
 }
 
-// Ao chegar numa página (não no primeiro carregamento): rolagem ao topo e foco no título, para leitores de tela.
+// Ao chegar numa página (não no primeiro carregamento): foco no título, para leitores de tela.
 function focarTitulo(elemento) {
-  window.scrollTo(0, 0);
   const titulo = elemento?.querySelector("h1");
   if (!titulo) return;
   if (!titulo.hasAttribute("tabindex")) titulo.setAttribute("tabindex", "-1");
@@ -37,7 +39,7 @@ export default function TransicaoPagina() {
   }, []);
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence mode="wait" initial={false} onExitComplete={() => window.scrollTo(0, 0)}>
       <motion.div
         key={pathname}
         ref={refConteudo}
