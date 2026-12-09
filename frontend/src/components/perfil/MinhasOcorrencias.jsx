@@ -44,9 +44,8 @@ function Miniatura({ fotoId, categoria }) {
   );
 }
 
-function EdicaoOcorrencia({ ocorrencia, aberto, aoFechar, aoSalvar }) {
+function EdicaoOcorrencia({ ocorrencia, categorias, aberto, aoFechar, aoSalvar }) {
   const toast = useToast();
-  const { categorias } = useCategorias();
   const [categoriaId, setCategoriaId] = useState(ocorrencia.categoria.id);
   const [descricao, setDescricao] = useState(ocorrencia.descricao ?? "");
   const [salvando, setSalvando] = useState(false);
@@ -141,7 +140,7 @@ function EdicaoOcorrencia({ ocorrencia, aberto, aoFechar, aoSalvar }) {
   );
 }
 
-function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
+function ItemOcorrencia({ ocorrencia, categorias, aoEditar, aoExcluir }) {
   const toast = useToast();
   const [editando, setEditando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -204,6 +203,7 @@ function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
 
       <EdicaoOcorrencia
         ocorrencia={ocorrencia}
+        categorias={categorias}
         aberto={editando}
         aoFechar={() => setEditando(false)}
         aoSalvar={(alteracoes) => {
@@ -224,6 +224,7 @@ function ItemOcorrencia({ ocorrencia, aoEditar, aoExcluir }) {
     </li>
   );
 }
+
 export default function MinhasOcorrencias() {
   const {
     itens,
@@ -238,6 +239,7 @@ export default function MinhasOcorrencias() {
     remover,
     atualizar,
   } = useMinhasOcorrencias();
+  const { categorias } = useCategorias();
 
   return (
     <Card>
@@ -278,7 +280,13 @@ export default function MinhasOcorrencias() {
       {itens.length > 0 && (
         <ul className="mt-4 flex flex-col gap-3">
           {itens.map((ocorrencia) => (
-            <ItemOcorrencia key={ocorrencia.id} ocorrencia={ocorrencia} aoEditar={atualizar} aoExcluir={remover} />
+            <ItemOcorrencia
+              key={ocorrencia.id}
+              ocorrencia={ocorrencia}
+              categorias={categorias}
+              aoEditar={atualizar}
+              aoExcluir={remover}
+            />
           ))}
         </ul>
       )}

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderComToast } from "../../test/renderComToast";
 import { editarOcorrencia, excluirOcorrencia } from "../../services/ocorrenciaService";
@@ -20,13 +21,9 @@ const mockCategorias = vi.hoisted(() => ({
     { id: "7d9e4b22-5f30-4a8c-b6e1-9c8d7e6f5a42", nome: "Calçada quebrada" },
   ],
 }));
-vi.mock("../../hooks/useCategorias", () => ({
-  useCategorias: () => ({
-    categorias: mockCategorias.lista,
-    carregando: false,
-    erro: null,
-  }),
-}));
+const mockUseCategorias = vi.hoisted(() => vi.fn());
+const montagensDeCategorias = vi.hoisted(() => ({ n: 0 }));
+vi.mock("../../hooks/useCategorias", () => ({ useCategorias: mockUseCategorias }));
 vi.mock("../../hooks/useImagemAutenticada", () => ({
   useImagemAutenticada: (id) => ({ url: `blob:foto-${id}`, erro: null }),
 }));
@@ -54,6 +51,13 @@ function montar() {
 describe("MinhasOcorrencias", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    montagensDeCategorias.n = 0;
+    mockUseCategorias.mockImplementation(() => {
+      useEffect(() => {
+        montagensDeCategorias.n += 1;
+      }, []);
+      return { categorias: mockCategorias.lista, carregando: false, erro: null };
+    });
     mockCategorias.lista = [
       { id: CAT_BURACO, nome: "Buraco" },
       { id: CAT_CALCADA, nome: "Calçada quebrada" },
@@ -71,6 +75,16 @@ describe("MinhasOcorrencias", () => {
     expect(screen.getByText("Oculta pela moderação")).toBeTruthy();
     expect(screen.getAllByText(/05\/11\/2026/).length).toBeGreaterThan(0);
     expect(screen.getByRole("img").getAttribute("src")).toBe("blob:foto-f1");
+  });
+
+  it("busca as categorias uma única vez para uma lista com vários itens", async () => {
+    buscarMinhasOcorrencias.mockResolvedValue(respostaCom([visivel, { ...visivel, id: "o3", trechoNome: "Rua Nova" }, oculta]));
+    montar();
+    await screen.findByText("Rua Nova");
+
+    expect(screen.getAllByRole("link", { name: "Ver no mapa" })).toHaveLength(3);
+    // O hook é montado só no componente da lista, não em cada item.
+    expect(montagensDeCategorias.n).toBe(1);
   });
 
   it("mostra o estado vazio", async () => {
